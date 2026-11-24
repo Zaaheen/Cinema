@@ -13,7 +13,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 class MainSchemaUpgradePostgresTests {
     @Test
-    void upgradesMainV1ThroughV3WithExistingDataToV9() throws Exception {
+    void upgradesMainV1ThroughV3WithExistingDataToV10() throws Exception {
         try (PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
                 .withDatabaseName("cinema_main_upgrade_test")) {
             postgres.start();
@@ -40,14 +40,14 @@ class MainSchemaUpgradePostgresTests {
             Flyway latest = Flyway.configure()
                     .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                     .locations("classpath:db/migration").load();
-            assertEquals(6, latest.migrate().migrationsExecuted);
+            assertEquals(7, latest.migrate().migrationsExecuted);
             latest.validate();
             assertEquals(0, latest.migrate().migrationsExecuted);
 
             try (Connection connection = DriverManager.getConnection(
                     postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
                  Statement sql = connection.createStatement()) {
-                assertEquals(9, count(sql, "select count(*) from flyway_schema_history where success and version is not null"));
+                assertEquals(10, count(sql, "select count(*) from flyway_schema_history where success and version is not null"));
                 assertEquals(5, count(sql, "select count(*) from rooms where name like 'Phòng 0%' and status = 'ACTIVE'"));
                 assertEquals(1, count(sql, "select count(*) from rooms where name = 'Main upgrade room'"));
                 assertEquals(1, count(sql, "select count(*) from movies where title = 'Main upgrade movie' and genre = 'Hành động'"));
