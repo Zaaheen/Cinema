@@ -104,7 +104,8 @@ public class VnpayCallbackService {
         }
         if (paid) {
             payment.setPaidAt(paidAt);
-            if (!wasPending || payments.existsByBookingIdAndStatus(booking.getId(), "SUCCESS")) {
+            if (!wasPending || "PAID".equals(booking.getStatus())
+                    || payments.existsByBookingIdAndStatus(booking.getId(), "SUCCESS")) {
                 payment.setStatus("RECONCILIATION_REQUIRED");
                 if ("PENDING_PAYMENT".equals(booking.getStatus())) {
                     booking.setStatus("RECONCILIATION_REQUIRED");

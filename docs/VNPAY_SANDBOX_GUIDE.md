@@ -65,6 +65,16 @@ Nếu cần tunnel HTTPS local, phải được chủ dự án cho phép riêng 
 
 ## Kiểm thử thủ công
 
+### Fixture riêng cho browser QA local
+
+`scripts/local/vnpay_browser_qa.sql` tạo phim, phòng, ghế, suất chiếu ngày mai và giá vé mẫu trong **database disposable `cinema_vnpay_qa`**. Script kiểm tra tên database và chỉ chạy qua Unix socket trong container; kết nối TCP hoặc database khác sẽ bị từ chối. Có thể chạy lặp mà không nhân đôi dữ liệu:
+
+```powershell
+Get-Content -Raw scripts/local/vnpay_browser_qa.sql | docker exec -i <LOCAL_QA_CONTAINER> psql -U <LOCAL_QA_USER> -d cinema_vnpay_qa -v ON_ERROR_STOP=1
+```
+
+Tài khoản member QA phải được tạo riêng trên local. Mọi callback ký thử hoặc thay đổi trạng thái payment trực tiếp trong database QA chỉ xác minh luồng local; chúng **không** chứng minh VNPAY Sandbox E2E. Không dùng script này với Supabase hoặc database dùng chung.
+
 1. Tạo member, phim `NOW_SHOWING`, phòng/ghế, suất chiếu `SCHEDULED` mở bán và giá `ADMIN_APPROVED` + `ACTIVE` trên database local. V9 chỉ tạo phòng, không tạo ghế/suất; không có seed booking giả.
 2. Chọn suất và ghế, kiểm tra checkout hiển thị giá backend và đồng hồ hold tối đa 5 phút. Bấm “Thanh toán qua VNPAY”, xác nhận browser chỉ tới `sandbox.vnpayment.vn`.
 3. Dùng thông tin test chính thức do VNPAY cấp trong [hướng dẫn Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), không dùng thẻ thật. Kiểm tra IPN `RspCode`, rồi mở `/payment/result` và bấm “Kiểm tra lại trạng thái” nếu cần.
@@ -78,6 +88,7 @@ Nếu cần tunnel HTTPS local, phải được chủ dự án cho phép riêng 
 - **Amount mismatch (`RspCode=04`):** đối chiếu snapshot `payments.amount` với `vnp_Amount = VND × 100`; không sửa amount của attempt đã tạo.
 - **PENDING:** có thể IPN trễ, mất hoặc người dùng đóng tab. Tra cứu giao dịch qua Merchant portal/QUERYDR theo `provider_reference`, xác minh chữ ký response theo tài liệu, đối chiếu amount/status. **Không cập nhật DB bằng browser Return hoặc lời xác nhận của người dùng.** `VnpayQueryService` chuẩn bị truy vấn chỉ đọc và xác minh response; chưa có lịch tự động hay API public gọi service này.
 - **Đã thu tiền nhưng không có vé:** payment `SUCCESS` với booking `RECONCILIATION_REQUIRED`, hoặc payment `RECONCILIATION_REQUIRED` cho khoản thu thứ hai. Đối chiếu với VNPAY và booking/seat trên local DB; người có thẩm quyền quyết định xử lý thủ công/refund theo chính sách còn `TBD`. Không tự đổi payment thành `FAILED` để xóa dấu vết khoản thu.
+- **QUERYDR lỗi hoặc timeout:** giữ nguyên trạng thái, kiểm tra lại Merchant portal và thử truy vấn có kiểm soát. Response cần đúng chữ ký, `vnp_Command`, `vnp_TmnCode`, `vnp_TxnRef` và `vnp_Amount`; một response hợp lệ vẫn cần nhân viên đối chiếu trước khi xử lý tiền/vé. Chưa có scheduler, API admin hoặc quyền reconciliation được phê duyệt.
 
 ## Tình trạng xác minh
 

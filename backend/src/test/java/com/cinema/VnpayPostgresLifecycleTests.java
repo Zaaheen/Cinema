@@ -105,6 +105,16 @@ class VnpayPostgresLifecycleTests {
     @Autowired private FilterChainProxy filter;
 
     @Test
+    void seatMapExposesBackendPriceWithoutChangingSeatAvailability() throws Exception {
+        Fixture fixture = fixture();
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
+        mvc.perform(get("/api/v1/showtimes/{id}/seat-map", fixture.showtimeId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.seats[0].availability").value("AVAILABLE"))
+                .andExpect(jsonPath("$.data.seats[0].unitPrice").value(100000));
+    }
+
+    @Test
     void twoMembersCompetingForSeatProduceOneHoldAndOneConflict() throws Exception {
         Fixture fixture = fixture();
         String first = member().getUser().getUsername();
@@ -238,10 +248,18 @@ class VnpayPostgresLifecycleTests {
         mvc.perform(get("/api/v1/payments/{id}", paymentId)
                 .header("Authorization", "Bearer " + jwt.generateAccessToken(stranger.getUser())))
                 .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/bookings/{id}", bookingId)
+                .header("Authorization", "Bearer " + jwt.generateAccessToken(stranger.getUser())))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/bookings/{id}/tickets", bookingId)
+                .header("Authorization", "Bearer " + jwt.generateAccessToken(stranger.getUser())))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/payments/{id}", paymentId)
                 .header("Authorization", "Bearer " + jwt.generateAccessToken(owner.getUser())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PENDING"));
         mvc.perform(get("/api/v1/payments/vnpay/ipn").param("vnp_TxnRef", "unknown"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.RspCode").value("97"));
+        mvc.perform(get("/api/v1/payments/vnpay/ipn").param("vnp_TxnRef", "unknown", "duplicate"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.RspCode").value("97"));
     }
 

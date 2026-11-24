@@ -1,6 +1,7 @@
 package com.cinema.dto.catalog;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.List;
 
 public record SeatMapResponse(
@@ -23,6 +24,7 @@ public record SeatMapResponse(
             String rowLabel,
             int seatNumber,
             String seatType,
-            String availability
+            String availability,
+            BigDecimal unitPrice
     ) {}
 }

@@ -90,6 +90,15 @@ class VnpayCallbackTests {
     }
 
     @Test
+    void paidBookingCannotBeRewrittenByAnotherPaidCallback() {
+        booking.setStatus("PAID");
+        assertEquals("00", service.ipn(input).RspCode());
+        assertEquals("RECONCILIATION_REQUIRED", payment.getStatus());
+        assertEquals("PAID", booking.getStatus());
+        verify(tickets, never()).save(any());
+    }
+
+    @Test
     void successAfterFailedCallbackIsRecordedForManualReconciliation() {
         payment.setStatus("FAILED");
         assertEquals("00", service.ipn(input).RspCode());

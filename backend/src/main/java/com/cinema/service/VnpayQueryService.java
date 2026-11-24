@@ -70,7 +70,14 @@ public class VnpayQueryService {
             throw BusinessException.conflict("VNPAY_QUERY_INVALID_RESPONSE");
         }
         response.forEach((key, value) -> values.put(String.valueOf(key), value == null ? "" : String.valueOf(value)));
+        return validateResponse(payment, values);
+    }
+
+    QueryResult validateResponse(Payment payment, Map<String, String> values) {
         if (!signature.verifyRaw(join(values, RESPONSE_FIELDS), values.get("vnp_SecureHash"))
+                || !"querydr".equals(values.get("vnp_Command"))
+                || !twoDigits(values.get("vnp_ResponseCode"))
+                || !twoDigits(values.get("vnp_TransactionStatus"))
                 || !properties.tmnCode().equals(values.get("vnp_TmnCode"))
                 || !payment.getProviderReference().equals(values.get("vnp_TxnRef"))
                 || !VnpayAmount.encode(payment.getAmount()).equals(values.get("vnp_Amount"))) {
@@ -80,7 +87,11 @@ public class VnpayQueryService {
                 values.get("vnp_TransactionNo"), values.get("vnp_PayDate"));
     }
 
-    private static String join(Map<String, String> values, String names) {
+    private static boolean twoDigits(String value) {
+        return value != null && value.matches("[0-9]{2}");
+    }
+
+    static String join(Map<String, String> values, String names) {
         return java.util.Arrays.stream(names.split("\\|"))
                 .map(name -> values.getOrDefault(name, ""))
                 .reduce((a, b) -> a + "|" + b).orElse("");

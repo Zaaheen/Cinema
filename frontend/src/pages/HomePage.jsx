@@ -176,7 +176,7 @@ function HomeSchedule({ items = [], movies = [], loading }) {
         })}</div></div>)}
       </div>
     </article>)}</div>}
-    <p className="home-schedule__note">Chọn giờ chiếu để xem sơ đồ ghế. Đặt vé trực tuyến đang được hoàn thiện.</p>
+    <p className="home-schedule__note">Chọn giờ chiếu còn mở bán để xem sơ đồ ghế và đặt vé.</p>
   </div>
 }
 
