@@ -37,7 +37,7 @@
 | PATCH | `/members/me` | Member | Cập nhật hồ sơ |
 | POST | `/members/me/change-password` | Member | Đổi mật khẩu |
 | GET | `/members/me/point-transactions?from=&to=&type=` | Member | Xem lịch sử điểm |
-| GET | `/members/me/bookings?status=&page=&size=` | Member | Xem vé/đơn của mình |
+| GET | `/members/me/bookings` | Member | Danh sách đơn của mình, mới nhất trước |
 
 **Cơ chế đã chốt:** JWT HS256 cho access token (mặc định 15 phút, giữ trong bộ nhớ frontend); refresh token opaque (mặc định 7 ngày) lưu hash trong bảng `refresh_tokens` và gửi qua cookie `HttpOnly`, `SameSite=Lax` khi cùng site hoặc `SameSite=None; Secure` khi cross-site. Mỗi lần refresh sẽ thu hồi token cũ và phát token mới (rotation); logout thu hồi token hiện tại. Backend bật CORS credentials cho đúng origin frontend.
 
@@ -65,26 +65,33 @@
 | Method | Endpoint | Quyền | Mục đích |
 |---|---|---|---|
 | POST | `/bookings` | Member | Tạo đơn và giữ ghế tạm trong 5 phút |
-| GET | `/bookings/{bookingId}` | Chủ đơn hoặc EMPLOYEE/ADMIN | Xem chi tiết đơn |
-| POST | `/bookings/{bookingId}/confirm` | Member hoặc luồng hệ thống | Xác nhận đơn sau khi thanh toán mô phỏng thành công |
-| POST | `/bookings/{bookingId}/cancel` | Chủ đơn nếu đủ điều kiện; EMPLOYEE/ADMIN theo quyền | Hủy đơn theo chính sách |
-| GET | `/bookings/{bookingId}/tickets` | Chủ đơn hoặc EMPLOYEE/ADMIN | Xem vé phát hành |
-| POST | `/bookings/{bookingId}/payments` | Chủ đơn/EMPLOYEE | Ghi nhận kết quả thanh toán mô phỏng |
+| GET | `/bookings/{bookingId}` | Chủ đơn MEMBER | Xem chi tiết đơn |
+| GET | `/bookings/{bookingId}/tickets` | Chủ đơn MEMBER | Xem vé đã phát hành |
+| POST | `/payments/vnpay/create` | Chủ đơn MEMBER | Tạo hoặc lấy lại payment attempt còn `PENDING` |
+| GET | `/payments/{paymentId}` | Chủ payment MEMBER | Trạng thái thực tế và trạng thái booking |
+| GET | `/payments/vnpay/return` | Public, VNPAY browser return | Kiểm tra chữ ký/merchant/reference/amount và redirect cố định về frontend |
+| GET | `/payments/vnpay/ipn` | Public, VNPAY server callback | Kiểm tra chữ ký và cập nhật payment/booking/ticket trong transaction |
 
-**Quy tắc đã chốt:** giữ ghế 5 phút; thanh toán mô phỏng; chỉ cộng điểm sau khi thanh toán thành công; backend/database chống đặt trùng ghế theo suất chiếu. Khi hết hạn giữ ghế mà chưa thanh toán thành công, đơn hết hạn và ghế được giải phóng. Backend phải kiểm tra lại điều kiện mở bán online trong transaction khi tạo booking/giữ ghế: showtime phải là `SCHEDULED` và phải còn hơn 30 phút trước `startsAt`; thời gian giữ ghế 5 phút không được vượt quá thời điểm đóng bán.
+**APPROVED cho feature branch VNPAY Sandbox (24/11/2026):** quyết định mới nhất của chủ dự án thay thanh toán mô phỏng cho checkout này. Giữ ghế tối đa 5 phút, không vượt thời điểm đóng bán online (`startsAt - 30 phút`). Retry payment khi booking còn `PENDING_PAYMENT` và hold hợp lệ. Checkout đầu tiên chỉ tính giá vé từ `PricingService` của backend; không áp dụng combo, promotion hoặc điểm. Nếu VNPAY đã thu tiền nhưng booking/hold không thể hoàn tất, ghi khoản thu và đặt booking `RECONCILIATION_REQUIRED`, không phát hành vé. Khoản thu thứ hai cho cùng booking được lưu với payment status `RECONCILIATION_REQUIRED` để đối soát thủ công. Chưa có refund tự động.
 
-**TBD trước khi implement:** request schema, idempotency key, chi tiết state machine, tỷ lệ cộng/đổi điểm, thời hạn hủy cụ thể và chính sách hoàn tiền/hoàn điểm. Không triển khai hoàn tiền thật hoặc tự đặt ra thời hạn hủy.
+**IMPLEMENTED contract:** `POST /bookings` nhận `{ "showtimeId": 123, "seatIds": [501, 502] }`, không nhận amount/discount từ client. Trả `201` trong `ApiResponse<BookingResponse>` gồm `id`, `bookingCode`, `status`, `showtimeId`, `movieTitle`, `posterUrl`, `roomName`, `startsAt`, `expiresAt`, `subtotal`, `discountAmount`, `totalAmount`, `latestPaymentStatus`, `requiresPaymentReconciliation`, `seats[]`. Mỗi seat gồm `id`, `label`, `seatType`, `unitPrice`, `status`. `GET /bookings/{id}` trả cùng DTO. `GET /members/me/bookings` trả danh sách cùng DTO. `GET /bookings/{id}/tickets` chỉ trả ticket có thật (`id`, `ticketCode`, `seatLabel`, `status`, `issuedAt`). Booking của người khác trả `404`.
+
+**IMPLEMENTED payment contract:** `POST /payments/vnpay/create` nhận `{ "bookingId": 123 }`; trả `200` với `paymentId`, `bookingId`, `status=PENDING`, `paymentUrl`, `expiresAt`. Gửi lại khi attempt còn pending trả cùng `paymentId`; attempt thất bại được retry khi hold còn hiệu lực. `GET /payments/{paymentId}` trả `paymentId`, `bookingId`, `bookingCode`, `status`, `bookingStatus`, `amount`, `currency`, `transactionNo`, `responseCode`, `paidAt`, `expiresAt`, `ticketsIssued`. Payment của người khác trả `404`. Anonymous `401`; role khác MEMBER `403`. VNPAY tắt trả `503 VNPAY_SANDBOX_DISABLED` khi tạo payment.
+
+**IMPLEMENTED state machine:** Booking `PENDING_PAYMENT → PAID` khi IPN hợp lệ, cả `vnp_ResponseCode` và `vnp_TransactionStatus` là `00`, hold còn hiệu lực và ghế còn `HELD`; cùng transaction đổi seat thành `CONFIRMED` và tạo một ticket mỗi seat. Booking hết hold được đổi `EXPIRED` và giải phóng seat bởi tác vụ quét mỗi phút, hoặc ngay khi yêu cầu giữ ghế khác cần suất chiếu đó. IPN thành công muộn đổi booking sang `RECONCILIATION_REQUIRED` và không tạo ticket. Payment `PENDING → SUCCESS | FAILED | CANCELLED | EXPIRED | RECONCILIATION_REQUIRED`; nếu callback trước báo thất bại rồi callback xác minh sau báo đã thu tiền, payment chuyển `RECONCILIATION_REQUIRED` để không che khoản thu. Callback thất bại không ghi đè payment thành công. Payment đầu tiên đã thu tiền là `SUCCESS`; khoản thu thứ hai có status `RECONCILIATION_REQUIRED`. DB chỉ cho một payment `SUCCESS` mỗi booking và một ticket mỗi booking seat. Browser return không đổi state. IPN trả JSON thuần `{ "RspCode": "00", "Message": "Confirm Success" }`, hoặc `01` unknown reference, `02` đã xử lý, `04` sai amount, `97` sai chữ ký/merchant, `99` dữ liệu callback thiếu/sai. Return redirect `302` về URL frontend đã cấu hình với `paymentId` nếu hợp lệ, hoặc `error=invalid_response`.
+
+**Error cases:** request sai schema `400`, showtime/booking không tồn tại `404`, ghế đã giữ hoặc booking không thể thanh toán `409`, chưa xác thực `401`, sai role `403`. Booking/payment ownership được kiểm tra ở service. Các endpoint callback public duy nhất là GET return/IPN; không dùng cookie để thay đổi trạng thái.
+
+**TBD:** thời hạn hủy, refund/hoàn điểm, tỷ lệ điểm, quy tắc promotion/combo và cơ chế kích hoạt QUERYDR tự động vẫn cần quyết định riêng. Có service QUERYDR chỉ đọc, kiểm tra chữ ký/merchant/reference/amount; service không tự cập nhật trạng thái. Không công bố `POST /bookings/{id}/confirm` hoặc payment mô phỏng ở runtime.
 
 ### Payload khởi tạo đơn — ví dụ đề xuất
 ```json
 {
   "showtimeId": 123,
-  "seatIds": [501, 502],
-  "promotionCode": null,
-  "pointsToUse": 0
+  "seatIds": [501, 502]
 }
 ```
-Backend phải tự xác thực giá, khuyến mãi, điểm và tình trạng ghế; không tin giá/tổng tiền gửi từ frontend.
+Backend tự xác thực giá vé và tình trạng ghế; không nhận giá/tổng tiền từ frontend. Promotion, combo và điểm chưa áp dụng ở checkout này.
 
 ## 5. Quản trị — EMPLOYEE/ADMIN
 | Method | Endpoint | Quyền đề xuất | Mục đích |

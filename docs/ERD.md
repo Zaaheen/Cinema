@@ -36,6 +36,12 @@
 - `bookings N—N promotions` qua `booking_promotions`
 - `booking_seats 1—0..1 tickets` nếu mỗi ghế/đơn phát hành tối đa một vé
 
+## 3a. VNPAY Sandbox trên feature branch — IMPLEMENTED
+
+Migration V10 mở rộng `payments` hiện có: `method=VNPAY`, `provider_reference` là merchant `vnp_TxnRef` duy nhất, thêm `currency`, `vnp_transaction_no`, `response_code`, `transaction_status`, `bank_code`, `expires_at`; `amount` là snapshot bất biến theo payment attempt. Index unique `ux_payments_vnpay_reference` bảo vệ reference, `ux_payments_success_booking` chỉ cho một payment `SUCCESS` mỗi booking, `ux_payments_vnp_transaction_no` chặn trùng giao dịch VNPAY đã thu tiền. Bảng `bookings` có thêm status `RECONCILIATION_REQUIRED`; bảng `payments` có thêm `CANCELLED`, `EXPIRED`, `RECONCILIATION_REQUIRED`.
+
+**APPROVED 24/11/2026:** giữ ghế tối đa 5 phút; retry attempt khi hold còn hiệu lực; khoản thu muộn hoặc thứ hai phải được lưu và đối soát thủ công, không phát hành vé nếu ghế không còn hợp lệ. Checkout đầu tiên chỉ bán vé theo giá backend, không dùng combo/promotion/điểm. Unique `(showtime_id, seat_id)` trên các `booking_seats` `HELD`/`CONFIRMED` từ V1 và unique `tickets.booking_seat_id` tiếp tục bảo vệ ghế/vé. Không thay đổi V1–V9.
+
 ## 4. Ràng buộc quan trọng
 1. Unique tài khoản: `users.username`; email/phone có unique hay không phải chốt theo yêu cầu đăng ký.
 2. Unique ghế trong phòng: `(room_id, row_label, seat_number)`.

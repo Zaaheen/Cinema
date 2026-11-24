@@ -9,6 +9,7 @@
 - Vé: bảng `tickets` riêng, mỗi ghế đã xác nhận sinh một vé.
 - Giữ ghế 5 phút; hết hạn tự giải phóng; database chặn đặt trùng ghế trong cùng suất chiếu.
 - Thanh toán mô phỏng; chỉ cộng điểm sau khi thanh toán thành công.
+- **APPROVED 24/11/2026 cho branch `feature/vnpay-sandbox-payment`:** checkout Sandbox VNPAY thay thanh toán mô phỏng trong nhánh này; giữ hold 5 phút, retry khi hold hợp lệ, khoản thu muộn/thứ hai đối soát thủ công. Đây là thay đổi theo yêu cầu mới nhất, chưa thay đổi lịch sprint hoặc chính sách refund/điểm.
 - Tỷ lệ cộng/đổi điểm, thời hạn hủy và chính sách hoàn tiền vẫn chờ nhóm chốt.
 
 ## 2. Timeline
