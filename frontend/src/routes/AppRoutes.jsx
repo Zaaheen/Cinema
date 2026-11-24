@@ -14,6 +14,9 @@ import { PromotionDetailPage } from '../pages/PromotionDetailPage'
 import PromotionsPage from '../pages/PromotionsPage'
 import { SeatPriceAdminPage } from '../pages/SeatPriceAdminPage'
 import SeatsPage from '../pages/SeatsPage'
+import CheckoutPage from '../pages/CheckoutPage'
+import PaymentResultPage from '../pages/PaymentResultPage'
+import MyBookingsPage from '../pages/MyBookingsPage'
 import { AdminLayout } from '../components/AdminLayout'
 import { AdminMovieListPage } from '../pages/AdminMovieListPage'
 import { AdminMovieFormPage } from '../pages/AdminMovieFormPage'
@@ -47,6 +50,9 @@ export function AppRoutes() {
           <Route path="account" element={<AccountPage />} />
           <Route path="account/profile" element={<Navigate to="/account" replace />} />
           <Route path="member" element={<MemberDashboardPage />} />
+          <Route path="checkout/:bookingId" element={<CheckoutPage />} />
+          <Route path="payment/result" element={<PaymentResultPage />} />
+          <Route path="member/bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['EMPLOYEE']} />}>
           <Route path="employee" element={<EmployeeDashboardPage />} />
