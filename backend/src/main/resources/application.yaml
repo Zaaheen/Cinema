@@ -53,6 +53,20 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
+vnpay:
+  enabled: ${VNPAY_ENABLED:false}
+  tmn-code: ${VNPAY_TMN_CODE:}
+  hash-secret: ${VNPAY_HASH_SECRET:}
+  payment-url: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+  return-url: ${VNPAY_RETURN_URL:http://localhost:8080/api/v1/payments/vnpay/return}
+  frontend-result-url: ${VNPAY_FRONTEND_RESULT_URL:http://localhost:5173/payment/result}
+  version: "2.1.0"
+  command: pay
+  currency: VND
+  locale: vn
+  timezone: Asia/Ho_Chi_Minh
+
 springdoc:
   api-docs:
     path: /v3/api-docs
