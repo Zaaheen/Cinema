@@ -61,7 +61,12 @@ export function AuthProvider({ children }) {
 
   const updateProfile = useCallback(async (payload) => {
     const updatedUser = await updateProfileRequest(payload)
-    setUser(updatedUser)
+    setUser((previous) => previous ? {
+      ...previous,
+      fullName: updatedUser.fullName,
+      email: updatedUser.email,
+      phone: updatedUser.phone,
+    } : previous)
     return updatedUser
   }, [])
 

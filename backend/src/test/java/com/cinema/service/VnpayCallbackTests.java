@@ -1,6 +1,7 @@
 package com.cinema.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -33,9 +34,10 @@ class VnpayCallbackTests {
     private final BookingRepository bookings = Mockito.mock(BookingRepository.class);
     private final BookingSeatRepository seats = Mockito.mock(BookingSeatRepository.class);
     private final TicketRepository tickets = Mockito.mock(TicketRepository.class);
+    private final PointLedgerService points = Mockito.mock(PointLedgerService.class);
     private final EntityManager entityManager = Mockito.mock(EntityManager.class);
     private final VnpayCallbackService service = new VnpayCallbackService(properties(), signature, payments,
-            bookings, seats, tickets, entityManager);
+            bookings, seats, tickets, points, entityManager);
     private final Map<String, String> input = new HashMap<>();
     private Booking booking;
     private Payment payment;
@@ -66,6 +68,60 @@ class VnpayCallbackTests {
         assertEquals("CONFIRMED", seat.getStatus());
         verify(tickets).save(any());
         assertEquals("02", service.ipn(input).RspCode());
+    }
+
+    @Test
+    void signedReturnConfirmsBookingAndLaterIpnDoesNotIssueAnotherTicket() {
+        assertEquals("2", service.processReturn(input));
+        assertEquals("SUCCESS", payment.getStatus());
+        assertEquals("PAID", booking.getStatus());
+        assertEquals("CONFIRMED", seat.getStatus());
+        assertEquals("2", service.processReturn(input));
+        assertEquals("02", service.ipn(input).RspCode());
+        verify(tickets).save(any());
+    }
+
+    @Test
+    void signedReturnAfterIpnDoesNotIssueAnotherTicket() {
+        assertEquals("00", service.ipn(input).RspCode());
+        assertEquals("2", service.processReturn(input));
+        verify(tickets).save(any());
+    }
+
+    @Test
+    void invalidReturnDoesNotChangePaymentOrIssueTicket() {
+        when(signature.verify(input)).thenReturn(false);
+        assertNull(service.processReturn(input));
+        assertEquals("PENDING", payment.getStatus());
+        verify(tickets, never()).save(any());
+    }
+
+    @Test
+    void lateSignedReturnRequiresReconciliationWithoutIssuingTicket() {
+        booking.setExpiresAt(Instant.now().minusSeconds(1));
+        assertEquals("2", service.processReturn(input));
+        assertEquals("SUCCESS", payment.getStatus());
+        assertEquals("RECONCILIATION_REQUIRED", booking.getStatus());
+        assertEquals("EXPIRED", seat.getStatus());
+        verify(tickets, never()).save(any());
+    }
+
+    @Test
+    void signedReturnWithMissingTransactionNumberDoesNotChangePayment() {
+        input.remove("vnp_TransactionNo");
+        assertNull(service.processReturn(input));
+        assertEquals("PENDING", payment.getStatus());
+        verify(tickets, never()).save(any());
+    }
+
+    @Test
+    void signedCancelledReturnDoesNotIssueTicket() {
+        input.put("vnp_ResponseCode", "24");
+        input.put("vnp_TransactionStatus", "02");
+        assertEquals("2", service.processReturn(input));
+        assertEquals("CANCELLED", payment.getStatus());
+        assertEquals("PENDING_PAYMENT", booking.getStatus());
+        verify(tickets, never()).save(any());
     }
 
     @Test

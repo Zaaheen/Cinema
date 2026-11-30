@@ -73,17 +73,49 @@ class AuthAccountFlowTests {
         String accessToken = loginAndReadAccessToken(username, INITIAL_PASSWORD);
         mockMvc.perform(get("/api/v1/members/me").header("Authorization", bearer(accessToken)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.email").value(originalEmail));
+                .andExpect(jsonPath("$.data.email").value(originalEmail))
+                .andExpect(jsonPath("$.data.birthDate").isEmpty());
 
         mockMvc.perform(patch("/api/v1/members/me")
                         .header("Authorization", bearer(accessToken))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"Updated Member","email":"%s","phone":"0123456789"}
+                                {"fullName":"Updated Member","email":"%s","phone":"0123456789", "birthDate":"1998-04-05","gender":"Khác","identityNumber":"001234567890","address":"123 Cinema Street"}
                                 """.formatted(updatedEmail)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fullName").value("Updated Member"))
-                .andExpect(jsonPath("$.data.email").value(updatedEmail));
+                .andExpect(jsonPath("$.data.email").value(updatedEmail))
+                .andExpect(jsonPath("$.data.birthDate").value("1998-04-05"))
+                .andExpect(jsonPath("$.data.gender").value("Khác"))
+                .andExpect(jsonPath("$.data.identityNumber").value("001234567890"));
+
+        mockMvc.perform(get("/api/v1/members/me").header("Authorization", bearer(accessToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.address").value("123 Cinema Street"));
+        mockMvc.perform(patch("/api/v1/members/me").header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Updated Member","email":"%s","phone":"0123456789"}
+                                """.formatted(updatedEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.identityNumber").value("001234567890"));
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", bearer(accessToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.identityNumber").doesNotExist());
+        mockMvc.perform(patch("/api/v1/members/me").header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Updated Member","email":"%s","phone":"0123456789", "birthDate":null,"gender":null,"identityNumber":null,"address":null}
+                                """.formatted(updatedEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.birthDate").isEmpty())
+                .andExpect(jsonPath("$.data.identityNumber").isEmpty());
+        mockMvc.perform(patch("/api/v1/members/me").header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Updated Member","gender":"invalid"}
+                                """))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/v1/members/me/change-password")
                         .header("Authorization", bearer(accessToken))
@@ -101,6 +133,31 @@ class AuthAccountFlowTests {
                 .andExpect(status().isUnauthorized());
 
         loginAndReadAccessToken(username, REPLACEMENT_PASSWORD);
+    }
+
+    @Test
+    void profileRejectsAnotherMembersEmailWithoutChangingExistingData() throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String first = "first" + suffix;
+        String second = "second" + suffix;
+        for (String name : List.of(first, second)) {
+            mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"username":"%s","password":"%s","fullName":"Member","email":"%s@example.test"}
+                                    """.formatted(name, INITIAL_PASSWORD, name)))
+                    .andExpect(status().isCreated());
+        }
+        String token = loginAndReadAccessToken(second, INITIAL_PASSWORD);
+        mockMvc.perform(patch("/api/v1/members/me").header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Changed","email":"%s@example.test"}
+                                """.formatted(first)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/v1/members/me").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fullName").value("Member"))
+                .andExpect(jsonPath("$.data.email").value(second + "@example.test"));
     }
 
     @Test

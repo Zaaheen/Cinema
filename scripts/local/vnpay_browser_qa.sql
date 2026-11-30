@@ -46,4 +46,16 @@ SELECT m.id, r.id,
 FROM movies m CROSS JOIN rooms r
 WHERE m.source_key = 'vnpay-phase2-local-qa' AND r.name = 'VNPAY Phase 2 QA'
   AND NOT EXISTS (SELECT 1 FROM showtimes s WHERE s.movie_id = m.id AND s.room_id = r.id AND s.status = 'SCHEDULED');
+
+INSERT INTO combos (source_key, name, description, price, active)
+SELECT 'vnpay-lifecycle-qa-combo', 'Combo QA Bắp + Nước',
+       'Dữ liệu giả để kiểm thử đơn có combo', 30000, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM combos WHERE source_key = 'vnpay-lifecycle-qa-combo');
+
+INSERT INTO promotions (title, description, discount_type, discount_value,
+                        starts_at, ends_at, status, source_key)
+SELECT 'Khuyến mãi QA 10%', 'Dữ liệu giả để đối chiếu thanh toán Sandbox',
+       'PERCENT', 10, now() - interval '1 day', now() + interval '7 days',
+       'ACTIVE', 'vnpay-lifecycle-qa-promo'
+WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE source_key = 'vnpay-lifecycle-qa-promo');
 COMMIT;

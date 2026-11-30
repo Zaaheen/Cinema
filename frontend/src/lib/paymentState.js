@@ -20,3 +20,8 @@ export function canRetryPayment(payment, now) {
   return Boolean(payment && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(payment.status)
     && payment.bookingStatus === 'PENDING_PAYMENT' && new Date(payment.expiresAt).getTime() > now)
 }
+
+export function canEditCheckout(booking, now) {
+  return Boolean(booking && now > 0 && booking.status === 'PENDING_PAYMENT'
+    && booking.latestPaymentStatus == null && new Date(booking.expiresAt).getTime() > now)
+}

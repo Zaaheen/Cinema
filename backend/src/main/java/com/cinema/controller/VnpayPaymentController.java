@@ -71,10 +71,10 @@ public class VnpayPaymentController {
     }
 
     @GetMapping("/vnpay/return")
-    @Operation(summary = "Xác minh browser return và chuyển về trang kết quả")
+    @Operation(summary = "Xác minh browser return, cập nhật giao dịch và chuyển về trang kết quả")
     public ResponseEntity<Void> result(@RequestParam MultiValueMap<String, String> query) {
         Map<String, String> params = singleValues(query);
-        String paymentId = params == null ? null : callback.validatedReturnPaymentId(params);
+        String paymentId = params == null ? null : callback.processReturn(params);
         String base = properties.frontendResultUrl().toString();
         String delimiter = base.contains("?") ? "&" : "?";
         URI location = URI.create(base + delimiter + (paymentId == null

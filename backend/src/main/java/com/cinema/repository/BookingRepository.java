@@ -24,4 +24,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findTop100ByStatusAndExpiresAtBeforeOrderByIdAsc(String status, Instant now);
 
     List<Booking> findByMemberUserUsernameOrderByCreatedAtDesc(String username);
+
+    @Query("select coalesce(sum(b.pointsUsed), 0) from Booking b where b.member.id = :memberId "
+            + "and b.id <> :bookingId and b.status = 'PENDING_PAYMENT' and b.expiresAt > :now")
+    long reservedPoints(@Param("memberId") Long memberId, @Param("bookingId") Long bookingId,
+            @Param("now") Instant now);
 }

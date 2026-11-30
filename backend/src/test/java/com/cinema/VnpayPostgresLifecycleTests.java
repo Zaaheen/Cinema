@@ -5,11 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cinema.dto.booking.CreateBookingRequest;
+import com.cinema.dto.booking.CheckoutRequest;
+import com.cinema.dto.booking.RefundConfirmationRequest;
 import com.cinema.entity.Booking;
+import com.cinema.entity.Combo;
+import com.cinema.entity.Promotion;
 import com.cinema.entity.Member;
 import com.cinema.entity.Movie;
 import com.cinema.entity.Payment;
@@ -22,6 +29,9 @@ import com.cinema.entity.User;
 import com.cinema.entity.UserStatus;
 import com.cinema.exception.BusinessException;
 import com.cinema.repository.BookingRepository;
+import com.cinema.repository.ComboRepository;
+import com.cinema.repository.PromotionRepository;
+import com.cinema.repository.PointTransactionRepository;
 import com.cinema.repository.BookingSeatRepository;
 import com.cinema.repository.MemberRepository;
 import com.cinema.repository.MovieRepository;
@@ -34,6 +44,9 @@ import com.cinema.repository.ShowtimeRepository;
 import com.cinema.repository.TicketRepository;
 import com.cinema.repository.UserRepository;
 import com.cinema.service.BookingService;
+import com.cinema.service.BookingCheckoutService;
+import com.cinema.service.BookingCancellationService;
+import com.cinema.service.PointLedgerService;
 import com.cinema.service.BookingExpiryService;
 import com.cinema.service.VnpayCallbackService;
 import com.cinema.service.VnpayPaymentService;
@@ -58,6 +71,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.web.FilterChainProxy;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -84,6 +98,12 @@ class VnpayPostgresLifecycleTests {
     }
 
     @Autowired private BookingService bookingService;
+    @Autowired private BookingCheckoutService checkoutService;
+    @Autowired private BookingCancellationService cancellationService;
+    @Autowired private PointLedgerService pointLedger;
+    @Autowired private ComboRepository combos;
+    @Autowired private PromotionRepository promotions;
+    @Autowired private PointTransactionRepository pointTransactions;
     @Autowired private BookingExpiryService bookingExpiry;
     @Autowired private VnpayPaymentService paymentService;
     @Autowired private VnpayCallbackService callbackService;
@@ -134,7 +154,7 @@ class VnpayPostgresLifecycleTests {
     }
 
     @Test
-    void paymentReturnDoesNotFulfillAndDuplicateIpnIssuesOneTicket() throws Exception {
+    void signedReturnIssuesTicketAndLaterIpnDoesNotIssueAnother() throws Exception {
         Fixture fixture = fixture();
         String username = member().getUser().getUsername();
         Long bookingId = bookingService.create(username,
@@ -146,15 +166,226 @@ class VnpayPostgresLifecycleTests {
         Map<String, String> callback = callback(payment.getProviderReference(), "10000000", "123456789");
         assertEquals("04", callbackService.ipn(callback(payment.getProviderReference(), "999900", "123456789")).RspCode());
         assertEquals("PENDING", payments.findById(attempt.paymentId()).orElseThrow().getStatus());
-        assertEquals(attempt.paymentId().toString(), callbackService.validatedReturnPaymentId(callback));
-        assertEquals("PENDING_PAYMENT", bookings.findById(bookingId).orElseThrow().getStatus());
-        assertEquals("00", callbackService.ipn(callback).RspCode());
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
+        var returnRequest = get("/api/v1/payments/vnpay/return");
+        callback.forEach((key, value) -> returnRequest.param(key, value));
+        mvc.perform(returnRequest).andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost:5173/payment/result?paymentId=" + attempt.paymentId()));
         assertEquals("02", callbackService.ipn(callback).RspCode());
         assertEquals("PAID", bookings.findById(bookingId).orElseThrow().getStatus());
         assertEquals("SUCCESS", payments.findById(attempt.paymentId()).orElseThrow().getStatus());
         assertEquals(1, tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).size());
         assertEquals("CONFIRMED", bookingSeats.findByBookingIdOrderByIdAsc(bookingId).getFirst().getStatus());
+        mvc.perform(get("/api/v1/bookings/{id}/tickets", bookingId)
+                .header("Authorization", "Bearer " + jwt.generateAccessToken(users.findByUsername(username).orElseThrow())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
         assertThrows(BusinessException.class, () -> paymentService.create(username, bookingId, "127.0.0.1"));
+    }
+
+    @Test
+    void comboPromotionPaymentAndRefundKeepOneTicketAndOnePointEntry() {
+        String username = member().getUser().getUsername();
+        Long earningBooking = newBooking(username);
+        pay(earningBooking, username, "111223344", "10000000");
+        Long memberId = bookings.findById(earningBooking).orElseThrow().getMember().getId();
+        assertEquals(5, pointLedger.balance(memberId));
+        Fixture fixture = fixture(new BigDecimal("100001"));
+        Long bookingId = bookingService.create(username,
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+        Combo combo = new Combo(); combo.setSourceKey("test-" + UUID.randomUUID()); combo.setName("Bắp nước");
+        combo.setPrice(new BigDecimal("30000")); combo.setActive(true); combo = combos.saveAndFlush(combo);
+        Promotion promotion = new Promotion(); promotion.setTitle("12.34% test");
+        promotion.setDiscountType("PERCENT"); promotion.setDiscountValue(new BigDecimal("12.34"));
+        promotion.setStartsAt(Instant.now().minusSeconds(60)); promotion.setEndsAt(Instant.now().plusSeconds(3600));
+        promotion.setStatus("ACTIVE"); promotion = promotions.saveAndFlush(promotion);
+
+        assertEquals(35, pointLedger.maxRedeemForTicketAmount(new BigDecimal("87661")));
+        var checkout = checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(new CheckoutRequest.ComboSelection(combo.getId(), 2)), promotion.getId(), 5));
+        assertEquals(0, new BigDecimal("12340").compareTo(checkout.discountAmount()));
+        assertEquals(0, new BigDecimal("60000").compareTo(checkout.comboSubtotal()));
+        assertEquals(0, new BigDecimal("2500").compareTo(checkout.pointsDiscountAmount()));
+        assertEquals(0, new BigDecimal("145161").compareTo(checkout.totalAmount()));
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        Payment payment = payments.findById(attempt.paymentId()).orElseThrow();
+        assertEquals(0, new BigDecimal("145161").compareTo(payment.getAmount()));
+        assertTrue(attempt.paymentUrl().contains("vnp_Amount=14516100"));
+        Map<String, String> signed = callback(payment.getProviderReference(), "14516100", "222334455");
+        assertEquals("00", callbackService.ipn(signed).RspCode());
+        assertEquals("02", callbackService.ipn(signed).RspCode());
+        assertEquals(1, tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).size());
+        assertEquals(4, pointTransactions.findByBookingIdAndType(bookingId, "EARN").orElseThrow().getPoints());
+        assertEquals(-5, pointTransactions.findByBookingIdAndType(bookingId, "REDEEM").orElseThrow().getPoints());
+        assertEquals(4, pointLedger.balance(memberId));
+
+        var cancelled = cancellationService.cancelByMember(username, bookingId);
+        assertEquals("REFUND_PENDING", cancelled.bookingStatus());
+        assertEquals("CANCELLED", tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).getFirst().getStatus());
+        assertEquals("PENDING", cancelled.refundStatus());
+        assertEquals(4, pointLedger.balance(memberId));
+        assertEquals(4, pointLedger.summary(username).pendingRefundPoints());
+        assertEquals(0, pointLedger.summary(username).availablePoints());
+        Long anotherBooking = newBooking(username);
+        assertThrows(BusinessException.class, () -> checkoutService.update(username, anotherBooking,
+                new CheckoutRequest(List.of(), null, 1)));
+        String admin = adminUsername();
+        var refunded = cancellationService.confirmRefund(admin, bookingId,
+                new RefundConfirmationRequest(new BigDecimal("145161"), "manual-ref-" + bookingId));
+        assertEquals("REFUNDED", refunded.bookingStatus());
+        assertEquals("CONFIRMED", refunded.refundStatus());
+        assertEquals(5, pointLedger.balance(memberId));
+        assertEquals(0, pointLedger.summary(username).pendingRefundPoints());
+        assertEquals(5, pointLedger.summary(username).availablePoints());
+        assertEquals(5, pointTransactions.findByBookingIdAndType(bookingId, "REDEEM_REFUND").orElseThrow().getPoints());
+        assertEquals(-4, pointTransactions.findByBookingIdAndType(bookingId, "EARN_REVERSAL").orElseThrow().getPoints());
+        assertEquals("REFUNDED", payments.findById(attempt.paymentId()).orElseThrow().getStatus());
+        assertEquals("02", callbackService.ipn(signed).RspCode());
+        assertEquals("CANCELLED", tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).getFirst().getStatus());
+    }
+
+    @Test
+    void refundedEarnedPointsBecomeDebtAndFutureEarningsRepayBeforeRedemption() {
+        String username = member().getUser().getUsername();
+        Long first = newBooking(username);
+        pay(first, username, "333445566", "10000000");
+        Long memberId = bookings.findById(first).orElseThrow().getMember().getId();
+        assertEquals(5, pointLedger.balance(memberId));
+
+        Long second = newBooking(username);
+        checkoutService.update(username, second, new CheckoutRequest(List.of(), null, 5));
+        pay(second, username, "444556677", "9750000");
+        assertEquals(4, pointLedger.balance(memberId));
+
+        cancellationService.cancelByMember(username, first);
+        cancellationService.confirmRefund(adminUsername(), first,
+                new RefundConfirmationRequest(new BigDecimal("100000"), "manual-ref-" + first));
+        assertEquals(0, pointLedger.balance(memberId));
+        assertEquals(1, pointLedger.debt(memberId));
+
+        Long third = newBooking(username);
+        assertThrows(BusinessException.class, () -> checkoutService.update(username, third,
+                new CheckoutRequest(List.of(), null, 1)));
+        pay(third, username, "555667788", "10000000");
+        assertEquals(0, pointLedger.debt(memberId));
+        assertEquals(4, pointLedger.balance(memberId));
+        cancellationService.cancelByMember(username, third);
+        assertEquals(4, pointLedger.summary(username).pendingRefundPoints());
+        assertEquals(0, pointLedger.summary(username).availablePoints());
+        cancellationService.confirmRefund(adminUsername(), third,
+                new RefundConfirmationRequest(new BigDecimal("100000"), "manual-ref-" + third));
+        assertEquals(0, pointLedger.balance(memberId));
+        assertEquals(1, pointLedger.debt(memberId));
+        assertEquals(0, pointLedger.summary(username).pendingRefundPoints());
+    }
+
+    @Test
+    void cancellationAfterTwoHourCutoffLeavesBookingAndSeatIntact() {
+        Fixture fixture = fixture();
+        String username = member().getUser().getUsername();
+        Long bookingId = bookingService.create(username,
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+        Showtime showtime = showtimes.findById(fixture.showtimeId()).orElseThrow();
+        showtime.setStartsAt(Instant.now().plusSeconds(3600));
+        showtime.setEndsAt(Instant.now().plusSeconds(10800));
+        showtimes.saveAndFlush(showtime);
+        assertThrows(BusinessException.class, () -> cancellationService.cancelByMember(username, bookingId));
+        assertEquals("PENDING_PAYMENT", bookings.findById(bookingId).orElseThrow().getStatus());
+        assertEquals("HELD", bookingSeats.findByBookingIdOrderByIdAsc(bookingId).getFirst().getStatus());
+    }
+
+    @Test
+    void fixedPromotionAboveTicketPriceIsCappedAtEligibleTickets() {
+        String username = member().getUser().getUsername();
+        Long bookingId = newBooking(username);
+        Combo combo = new Combo(); combo.setSourceKey("test-" + UUID.randomUUID());
+        combo.setName("Nước QA"); combo.setPrice(new BigDecimal("30000")); combo.setActive(true);
+        combo = combos.saveAndFlush(combo);
+        Promotion promotion = new Promotion(); promotion.setTitle("Vượt tiền vé");
+        promotion.setDiscountType("FIXED"); promotion.setDiscountValue(new BigDecimal("150000"));
+        promotion.setStartsAt(Instant.now().minusSeconds(60));
+        promotion.setEndsAt(Instant.now().plusSeconds(3600)); promotion.setStatus("ACTIVE");
+        promotion = promotions.saveAndFlush(promotion);
+        var checkout = checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(new CheckoutRequest.ComboSelection(combo.getId(), 1)), promotion.getId(), 0));
+        assertEquals(0, new BigDecimal("100000").compareTo(checkout.discountAmount()));
+        assertEquals(0, new BigDecimal("30000").compareTo(checkout.totalAmount()));
+        assertEquals(0, pointLedger.maxRedeemForTicketAmount(BigDecimal.ZERO));
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        assertEquals(0, new BigDecimal("30000").compareTo(payments.findById(attempt.paymentId()).orElseThrow().getAmount()));
+        assertTrue(attempt.paymentUrl().contains("vnp_Amount=3000000"));
+    }
+
+    @Test
+    void checkoutAcceptsZeroAndTenComboUnits() {
+        String username = member().getUser().getUsername();
+        Long bookingId = newBooking(username);
+        Combo combo = new Combo(); combo.setSourceKey("test-" + UUID.randomUUID());
+        combo.setName("Combo giới hạn"); combo.setPrice(new BigDecimal("30000")); combo.setActive(true);
+        combo = combos.saveAndFlush(combo);
+
+        var zero = checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(new CheckoutRequest.ComboSelection(combo.getId(), 0)), null, 0));
+        assertEquals(0, new BigDecimal("100000").compareTo(zero.totalAmount()));
+        assertTrue(zero.combos().isEmpty());
+
+        var ten = checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(new CheckoutRequest.ComboSelection(combo.getId(), 10)), null, 0));
+        assertEquals(0, new BigDecimal("300000").compareTo(ten.comboSubtotal()));
+        assertEquals(0, new BigDecimal("400000").compareTo(ten.totalAmount()));
+        assertEquals(10, ten.combos().getFirst().quantity());
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        assertTrue(attempt.paymentUrl().contains("vnp_Amount=40000000"));
+    }
+
+    @Test
+    void pointLimitUsesTicketAmountAfterPromotionBeforePointRedemption() {
+        String username = member().getUser().getUsername();
+        Fixture earning = fixture(new BigDecimal("1000000"));
+        Long earningBooking = bookingService.create(username,
+                new CreateBookingRequest(earning.showtimeId(), List.of(earning.seatId()))).id();
+        pay(earningBooking, username, "678901234", "100000000");
+        assertEquals(50, pointLedger.balance(bookings.findById(earningBooking).orElseThrow().getMember().getId()));
+
+        Fixture target = fixture(new BigDecimal("100001"));
+        Long bookingId = bookingService.create(username,
+                new CreateBookingRequest(target.showtimeId(), List.of(target.seatId()))).id();
+        Promotion promotion = new Promotion(); promotion.setTitle("12.34% sau khuyến mãi");
+        promotion.setDiscountType("PERCENT"); promotion.setDiscountValue(new BigDecimal("12.34"));
+        promotion.setStartsAt(Instant.now().minusSeconds(60));
+        promotion.setEndsAt(Instant.now().plusSeconds(3600)); promotion.setStatus("ACTIVE");
+        promotion = promotions.saveAndFlush(promotion);
+
+        Long promotionId = promotion.getId();
+        assertThrows(BusinessException.class, () -> checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(), promotionId, 36)));
+        var checkout = checkoutService.update(username, bookingId,
+                new CheckoutRequest(List.of(), promotionId, 35));
+        assertEquals(0, new BigDecimal("12340").compareTo(checkout.discountAmount()));
+        assertEquals(0, new BigDecimal("17500").compareTo(checkout.pointsDiscountAmount()));
+        assertEquals(0, new BigDecimal("70161").compareTo(checkout.totalAmount()));
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        assertEquals(0, new BigDecimal("70161").compareTo(payments.findById(attempt.paymentId()).orElseThrow().getAmount()));
+        assertTrue(attempt.paymentUrl().contains("vnp_Amount=7016100"));
+    }
+
+    @Test
+    void invalidReturnCannotIssueTicket() throws Exception {
+        Fixture fixture = fixture();
+        String username = member().getUser().getUsername();
+        Long bookingId = bookingService.create(username,
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        var payment = payments.findById(attempt.paymentId()).orElseThrow();
+        Map<String, String> callback = callback(payment.getProviderReference(), "10000000", "123456789");
+        callback.put("vnp_TransactionStatus", "02");
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
+        var returnRequest = get("/api/v1/payments/vnpay/return");
+        callback.forEach((key, value) -> returnRequest.param(key, value));
+        mvc.perform(returnRequest).andExpect(status().isFound())
+                .andExpect(header().string("Location", "http://localhost:5173/payment/result?error=invalid_response"));
+        assertEquals("PENDING", payments.findById(attempt.paymentId()).orElseThrow().getStatus());
+        assertEquals("PENDING_PAYMENT", bookings.findById(bookingId).orElseThrow().getStatus());
+        assertTrue(tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).isEmpty());
     }
 
     @Test
@@ -196,6 +427,32 @@ class VnpayPostgresLifecycleTests {
             List<String> results = List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS));
             assertEquals(1, results.stream().filter("00"::equals).count());
             assertEquals(1, results.stream().filter("02"::equals).count());
+            assertEquals(1, tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).size());
+        } finally { start.countDown(); pool.shutdownNow(); }
+    }
+
+    @Test
+    void concurrentReturnAndIpnCommitOneTicket() throws Exception {
+        Fixture fixture = fixture();
+        String username = member().getUser().getUsername();
+        Long bookingId = bookingService.create(username,
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        String reference = payments.findById(attempt.paymentId()).orElseThrow().getProviderReference();
+        Map<String, String> params = callback(reference, "10000000", "234567891");
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<String> browser = pool.submit(() -> {
+                ready.countDown(); assertTrue(start.await(10, TimeUnit.SECONDS));
+                return callbackService.processReturn(params);
+            });
+            Future<String> server = pool.submit(() -> ipnResult(params, ready, start));
+            assertTrue(ready.await(10, TimeUnit.SECONDS)); start.countDown();
+            assertEquals(attempt.paymentId().toString(), browser.get(30, TimeUnit.SECONDS));
+            assertTrue(List.of("00", "02").contains(server.get(30, TimeUnit.SECONDS)));
+            assertEquals("PAID", bookings.findById(bookingId).orElseThrow().getStatus());
             assertEquals(1, tickets.findByBookingSeatBookingIdOrderByIdAsc(bookingId).size());
         } finally { start.countDown(); pool.shutdownNow(); }
     }
@@ -264,6 +521,32 @@ class VnpayPostgresLifecycleTests {
     }
 
     @Test
+    void checkoutCancellationAndAdminRefundRoutesEnforceOwnershipAndRoles() throws Exception {
+        Fixture fixture = fixture();
+        Member owner = member();
+        Member stranger = member();
+        Long bookingId = bookingService.create(owner.getUser().getUsername(),
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+        MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
+        String ownerToken = "Bearer " + jwt.generateAccessToken(owner.getUser());
+        String strangerToken = "Bearer " + jwt.generateAccessToken(stranger.getUser());
+        mvc.perform(get("/api/v1/combos")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/admin/combos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/admin/bookings/refunds/pending")
+                .header("Authorization", ownerToken)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/bookings/{id}/checkout", bookingId)
+                .header("Authorization", strangerToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"combos\":[],\"pointsUsed\":0}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/bookings/{id}/cancel", bookingId)
+                .header("Authorization", strangerToken)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/bookings/{id}/checkout", bookingId)
+                .header("Authorization", ownerToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"combos\":[{\"comboId\":1,\"quantity\":11}],\"pointsUsed\":0}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void databaseRejectsDuplicateMerchantReferenceAndSecondSuccessfulPayment() {
         Fixture fixture = fixture();
         String username = member().getUser().getUsername();
@@ -317,7 +600,21 @@ class VnpayPostgresLifecycleTests {
         payment.setExpiresAt(Instant.now().plusSeconds(300)); return payment;
     }
 
-    private Fixture fixture() {
+    private Long newBooking(String username) {
+        Fixture fixture = fixture();
+        return bookingService.create(username,
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId()))).id();
+    }
+
+    private void pay(Long bookingId, String username, String transactionNo, String amount) {
+        var attempt = paymentService.create(username, bookingId, "127.0.0.1");
+        String reference = payments.findById(attempt.paymentId()).orElseThrow().getProviderReference();
+        assertEquals("00", callbackService.ipn(callback(reference, amount, transactionNo)).RspCode());
+    }
+
+    private Fixture fixture() { return fixture(new BigDecimal("100000")); }
+
+    private Fixture fixture(BigDecimal seatPrice) {
         String key = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         Movie movie = new Movie(); movie.setTitle("VNPAY " + key); movie.setVersion("2D-" + key);
         movie.setDurationMinutes(120); movie.setStatus("NOW_SHOWING"); movie = movies.saveAndFlush(movie);
@@ -325,10 +622,10 @@ class VnpayPostgresLifecycleTests {
         Seat seat = new Seat(); seat.setRoom(room); seat.setRowLabel("A"); seat.setSeatNumber(1);
         seat.setSeatType("STANDARD"); seat.setStatus("AVAILABLE"); seat = seats.saveAndFlush(seat);
         Showtime showtime = new Showtime(); showtime.setMovie(movie); showtime.setRoom(room);
-        showtime.setStartsAt(Instant.now().plusSeconds(7200)); showtime.setEndsAt(Instant.now().plusSeconds(14400));
+        showtime.setStartsAt(Instant.now().plusSeconds(10800)); showtime.setEndsAt(Instant.now().plusSeconds(18000));
         showtime.setStatus("SCHEDULED"); showtime = showtimes.saveAndFlush(showtime);
         SeatPrice price = new SeatPrice(); price.setSeatType("STANDARD"); price.setMovieVersion(movie.getVersion());
-        price.setMovieVersionKey(SeatPriceCanonicalizer.key(movie.getVersion())); price.setPrice(new BigDecimal("100000"));
+        price.setMovieVersionKey(SeatPriceCanonicalizer.key(movie.getVersion())); price.setPrice(seatPrice);
         price.setValidFrom(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))); price.setStatus("ACTIVE");
         price.setOrigin("ADMIN_APPROVED"); prices.saveAndFlush(price);
         return new Fixture(showtime.getId(), seat.getId());
@@ -342,6 +639,14 @@ class VnpayPostgresLifecycleTests {
         user = users.saveAndFlush(user);
         Member member = new Member(); member.setUser(user); member.setMemberCode("VN" + key);
         return members.saveAndFlush(member);
+    }
+
+    private String adminUsername() {
+        Role role = roles.findByCode("ADMIN").orElseThrow();
+        String username = "admin" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        User user = new User(); user.setUsername(username); user.setPasswordHash("test-hash");
+        user.setFullName("Test Admin"); user.setStatus(UserStatus.ACTIVE); user.setRole(role);
+        return users.saveAndFlush(user).getUsername();
     }
 
     private record Fixture(Long showtimeId, Long seatId) {}

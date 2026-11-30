@@ -8,9 +8,10 @@
 - Ghế: `seat_type` (`STANDARD`, `VIP`) tách khỏi trạng thái khả dụng.
 - Vé: bảng `tickets` riêng, mỗi ghế đã xác nhận sinh một vé.
 - Giữ ghế 5 phút; hết hạn tự giải phóng; database chặn đặt trùng ghế trong cùng suất chiếu.
-- Thanh toán mô phỏng; chỉ cộng điểm sau khi thanh toán thành công.
-- **APPROVED 24/11/2026 cho branch `feature/vnpay-sandbox-payment`:** checkout Sandbox VNPAY thay thanh toán mô phỏng trong nhánh này; giữ hold 5 phút, retry khi hold hợp lệ, khoản thu muộn/thứ hai đối soát thủ công. Đây là thay đổi theo yêu cầu mới nhất, chưa thay đổi lịch sprint hoặc chính sách refund/điểm.
-- Tỷ lệ cộng/đổi điểm, thời hạn hủy và chính sách hoàn tiền vẫn chờ nhóm chốt.
+- Thanh toán hiện tại dùng VNPAY Sandbox; chỉ ghi điểm sau khi thanh toán thành công. Quy tắc checkout, combo, khuyến mãi, điểm và hủy/hoàn theo contract ở `API_CONTRACT.md` và schema ở `ERD.md`.
+- **APPROVED 24/11/2026, cập nhật 27–28/11/2026:** VNPAY Sandbox thay thanh toán mô phỏng. Quyết định ban đầu chỉ bán vé được mở rộng ngày 27/11 để checkout có combo, tối đa một khuyến mãi và điểm; chi tiết/giới hạn được chốt ngày 28/11. Giữ ghế tối đa 5 phút, retry khi hold hợp lệ, khoản thu muộn/thứ hai đối soát thủ công. Hủy sau mốc 2 giờ và tỷ lệ hoàn là **TBD**. Xem `API_CONTRACT.md`.
+
+**VERIFIED local 30/11/2026:** backend `gradlew.bat --no-daemon clean test` chạy 146 tests, không fail/skip; PostgreSQL 16 qua Testcontainers. Frontend `npm ci`, `npm run test` (28 pass), `npm run lint` (exit 0, có warning), `npm run build` (thành công). Kiểm chứng giao diện bằng browser/e2e vẫn chưa thực hiện.
 
 ## 2. Timeline
 
@@ -19,7 +20,7 @@
 | Sprint 0 | 29/10 – 08/11/2026 | 29/10 – 06/11 | 07/11 | 08/11 | Chốt thiết kế, dựng skeleton chạy được |
 | Sprint 1 | 10/11 – 20/11/2026 | 10/11 – 15/11 | 17/11 – 18/11 | 19/11 – 20/11 | Auth, phân quyền, dữ liệu công khai |
 | Sprint 2 | 21/11 – 02/12/2026 | 21/11 – 27/11 | 28/11 – 29/11 | 01/12 – 02/12 | Phim, phòng/ghế, suất chiếu, giá vé |
-| Sprint 3 | 03/12 – 13/12/2026 | 03/12 – 09/12 | 10/12 – 11/12 | 12/12 – 13/12 | Đặt vé end-to-end, giữ ghế, thanh toán mô phỏng |
+| Sprint 3 | 03/12 – 13/12/2026 | 03/12 – 09/12 | 10/12 – 11/12 | 12/12 – 13/12 | Đặt vé end-to-end, giữ ghế, thanh toán VNPAY Sandbox |
 | Sprint 4 | 15/12 – 25/12/2026 | 15/12 – 20/12 | 22/12 – 23/12 | 24/12 – 25/12 | Nghiệp vụ nội bộ, điểm, báo cáo, deploy |
 
 ## 3. Deliverables theo sprint
@@ -44,12 +45,14 @@
 ### Sprint 1 — Auth và dữ liệu công khai (10/11 – 20/11)
 - [x] Hoàn thiện đăng ký/đăng nhập/đăng xuất/làm mới token; phân quyền `ADMIN`, `EMPLOYEE`, `MEMBER`.
 - [x] Đổi mật khẩu, cập nhật hồ sơ thành viên.
+- [x] Bổ sung ngày sinh, giới tính, CMND/CCCD, địa chỉ trên hồ sơ bằng cột V1 hiện có; cho phép tài khoản cũ để trống theo quyết định 28/11/2026. Lịch sử điểm được lọc trên frontend từ API `/members/me/points`; endpoint lọc server cũ trong contract còn TBD.
 - [x] API phim đang chiếu/sắp chiếu, tìm kiếm, chi tiết phim, khuyến mãi, giá vé.
 - [x] Trang đăng nhập/đăng ký, danh sách phim, chi tiết phim; loading/empty/error.
 - [x] Test tích hợp auth và catalog. Seed phim demo là tùy chọn; frontend hiển thị trạng thái rỗng khi chưa có dữ liệu.
 
 ### Sprint 2 — Phòng, ghế, suất chiếu (21/11 – 02/12)
 - [x] IMPLEMENTED (code, chưa chạy trên Supabase): migration V9 seed idempotent 5 phòng Cinema `ACTIVE` để chọn lịch chiếu; không tạo ghế hoặc suất chiếu.
+- [x] IMPLEMENTED: admin tạo/sửa phòng và cấu hình ghế `STANDARD`/`VIP`, `AVAILABLE`/`UNAVAILABLE` trước khi phòng có suất chiếu; giao diện và API cùng dùng schema V1. Ghế đôi và thay đổi sơ đồ sau khi đã có suất chiếu là TBD. VERIFIED: bộ test PostgreSQL V1–V10 và smoke test API trên PostgreSQL dùng một lần (26/11/2026); kiểm chứng thao tác giao diện trong browser vẫn cần thực hiện.
 - CRUD phim, phòng chiếu, cấu hình ghế, suất chiếu (Admin).
 - Chống trùng lịch phòng; kiểm tra thời lượng phim và khoảng nghỉ.
 - API lịch chiếu theo phim/ngày, sơ đồ ghế theo suất chiếu.
@@ -59,7 +62,7 @@
 ### Sprint 3 — Đặt vé end-to-end (03/12 – 13/12)
 - Tạo đơn, giữ ghế 5 phút, hết hạn giải phóng; transaction và khóa chống đặt trùng.
 - Cập nhật trạng thái ghế realtime (WebSocket) cho các client đang xem sơ đồ.
-- Thanh toán mô phỏng, xác nhận đơn, phát hành vé.
+- Thanh toán VNPAY Sandbox, xác nhận đơn, phát hành vé; checkout áp dụng combo, một khuyến mãi và điểm theo contract đã duyệt.
 - UI chọn ghế, đếm ngược giữ chỗ, xác nhận thanh toán, chi tiết đơn.
 - Test hai request tranh cùng một ghế: chỉ một đơn thắng.
 
@@ -105,7 +108,7 @@ Các thành viên còn lại bám theo sheet phân công trong `0.1 Task.xlsx`; 
 
 - Booking phụ thuộc auth, phim, phòng/ghế, suất chiếu và giá vé.
 - Chống trùng ghế phải hoàn tất ở Sprint 3, không vá ở cuối.
-- Điểm/khuyến mãi phụ thuộc tỷ lệ và chính sách hủy do nhóm chốt.
+- Quy tắc chính của điểm/khuyến mãi/hủy trước 2 giờ đã được chốt ngày 27/11/2026. Ngày 28/11/2026 đã chốt giới hạn dùng điểm 20% trên tiền vé sau khuyến mãi và cắt mức giảm cố định bằng tiền vé đủ điều kiện. Chính sách hủy sau 2 giờ vẫn TBD.
 - Refresh cookie cross-site (Pages ↔ Cloud Run) cần `SameSite=None; Secure`, CORS credentials; nên cân nhắc subdomain chung hoặc proxy.
 - Deploy phụ thuộc quyền dùng Supabase và biến môi trường trên Cloud Run.
 
@@ -116,7 +119,7 @@ Các thành viên còn lại bám theo sheet phân công trong `0.1 Task.xlsx`; 
 3. Chọn ghế và đặt vé có chống trùng.
 4. Xem vé/đơn của tài khoản.
 5. Admin quản lý phim, phòng/ghế, suất chiếu.
-6. Thanh toán mô phỏng và phát hành vé.
+6. Thanh toán VNPAY Sandbox và phát hành vé; combo, khuyến mãi và điểm theo contract đã duyệt.
 7. Deploy online và smoke test.
 
-Điểm tích lũy, khuyến mãi nâng cao, quản lý nhân sự đầy đủ và báo cáo có thể giản lược nếu hết thời gian, nhưng không được bỏ âm thầm nếu rubric yêu cầu.
+Điểm tích lũy và khuyến mãi theo lifecycle đã được duyệt trong `API_CONTRACT.md`; chỉ thay đổi phạm vi khi có xác nhận. Quản lý nhân sự đầy đủ và báo cáo có thể giản lược nếu rubric cho phép, nhưng không được bỏ âm thầm nếu rubric yêu cầu.

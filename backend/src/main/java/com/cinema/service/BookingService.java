@@ -11,6 +11,8 @@ import com.cinema.entity.Showtime;
 import com.cinema.exception.BusinessException;
 import com.cinema.repository.BookingRepository;
 import com.cinema.repository.BookingSeatRepository;
+import com.cinema.repository.BookingComboRepository;
+import com.cinema.repository.BookingPromotionRepository;
 import com.cinema.repository.MemberRepository;
 import com.cinema.repository.PaymentRepository;
 import com.cinema.repository.SeatRepository;
@@ -33,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookingService {
     private final BookingRepository bookings;
     private final BookingSeatRepository bookingSeats;
+    private final BookingComboRepository bookingCombos;
+    private final BookingPromotionRepository bookingPromotions;
     private final MemberRepository members;
     private final SeatRepository seats;
     private final ShowtimeRepository showtimes;
@@ -40,11 +44,14 @@ public class BookingService {
     private final PaymentRepository payments;
     private final PricingService pricing;
 
-    public BookingService(BookingRepository bookings, BookingSeatRepository bookingSeats, MemberRepository members,
+    public BookingService(BookingRepository bookings, BookingSeatRepository bookingSeats,
+            BookingComboRepository bookingCombos, BookingPromotionRepository bookingPromotions, MemberRepository members,
             SeatRepository seats, ShowtimeRepository showtimes, TicketRepository tickets, PaymentRepository payments,
             PricingService pricing) {
         this.bookings = bookings;
         this.bookingSeats = bookingSeats;
+        this.bookingCombos = bookingCombos;
+        this.bookingPromotions = bookingPromotions;
         this.members = members;
         this.seats = seats;
         this.showtimes = showtimes;
@@ -156,10 +163,16 @@ public class BookingService {
         Showtime showtime = booking.getShowtime();
         String latestPaymentStatus = payments.findByBookingIdOrderByCreatedAtDescIdDesc(booking.getId()).stream()
                 .findFirst().map(payment -> payment.getStatus()).orElse(null);
+        var comboItems = bookingCombos.findByBookingIdOrderByIdAsc(booking.getId()).stream()
+                .map(line -> new BookingResponse.ComboItem(line.getCombo().getId(), line.getNameSnapshot(),
+                        line.getQuantity(), line.getUnitPrice())).toList();
+        Long promotionId = bookingPromotions.findByBookingId(booking.getId())
+                .map(applied -> applied.getPromotion().getId()).orElse(null);
         return new BookingResponse(booking.getId(), booking.getBookingCode(), booking.getStatus(), showtime.getId(),
                 showtime.getMovie().getTitle(), showtime.getMovie().getPosterUrl(), showtime.getRoom().getName(),
                 showtime.getStartsAt(), booking.getExpiresAt(), booking.getSubtotal(), booking.getDiscountAmount(),
-                booking.getTotalAmount(), latestPaymentStatus,
+                booking.getComboSubtotal(), booking.getPointsUsed(), booking.getPointsDiscountAmount(),
+                booking.getTotalAmount(), promotionId, comboItems, latestPaymentStatus,
                 payments.existsByBookingIdAndStatus(booking.getId(), "RECONCILIATION_REQUIRED"), items);
     }
 

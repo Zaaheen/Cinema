@@ -33,17 +33,19 @@ public class VnpayCallbackService {
     private final BookingRepository bookings;
     private final BookingSeatRepository bookingSeats;
     private final TicketRepository tickets;
+    private final PointLedgerService points;
     private final EntityManager entityManager;
 
     public VnpayCallbackService(VnpayProperties properties, VnpaySignatureService signature,
             PaymentRepository payments, BookingRepository bookings, BookingSeatRepository bookingSeats,
-            TicketRepository tickets, EntityManager entityManager) {
+            TicketRepository tickets, PointLedgerService points, EntityManager entityManager) {
         this.properties = properties;
         this.signature = signature;
         this.payments = payments;
         this.bookings = bookings;
         this.bookingSeats = bookingSeats;
         this.tickets = tickets;
+        this.points = points;
         this.entityManager = entityManager;
     }
 
@@ -127,6 +129,17 @@ public class VnpayCallbackService {
         return new IpnResult("00", "Confirm Success");
     }
 
+    /** Reuse the same validation and transaction as IPN when the signed browser return arrives first. */
+    @Transactional
+    public String processReturn(Map<String, String> params) {
+        String paymentId = validatedReturnPaymentId(params);
+        if (paymentId == null) {
+            return null;
+        }
+        IpnResult result = ipn(params);
+        return "00".equals(result.RspCode()) || "02".equals(result.RspCode()) ? paymentId : null;
+    }
+
     @Transactional(readOnly = true)
     public String validatedReturnPaymentId(Map<String, String> params) {
         if (!properties.enabled() || !signature.verify(params)
@@ -172,6 +185,7 @@ public class VnpayCallbackService {
             tickets.save(ticket);
         }
         booking.setStatus("PAID");
+        points.recordPaid(booking);
     }
 
     private void releaseHeldSeats(Booking booking) {

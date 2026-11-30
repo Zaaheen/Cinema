@@ -62,12 +62,17 @@ public class VnpayPaymentService {
             throw BusinessException.conflict("BOOKING_SEATS_NOT_HELD");
         }
         BigDecimal snapshot = held.stream().map(BookingSeat::getUnitPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (snapshot.compareTo(booking.getSubtotal()) != 0 || snapshot.compareTo(booking.getTotalAmount()) != 0
-                || booking.getDiscountAmount().signum() != 0 || booking.getPointsUsed() != 0) {
+        BigDecimal expected = snapshot.subtract(booking.getDiscountAmount())
+                .subtract(booking.getPointsDiscountAmount()).add(booking.getComboSubtotal());
+        if (snapshot.compareTo(booking.getSubtotal()) != 0
+                || booking.getDiscountAmount().compareTo(snapshot) > 0
+                || booking.getPointsDiscountAmount().compareTo(
+                        PointLedgerService.REDEEM_VND_PER_POINT.multiply(BigDecimal.valueOf(booking.getPointsUsed()))) != 0
+                || expected.compareTo(booking.getTotalAmount()) != 0) {
             throw BusinessException.conflict("BOOKING_AMOUNT_MISMATCH");
         }
         try {
-            VnpayAmount.encode(snapshot);
+            VnpayAmount.encode(expected);
         } catch (IllegalArgumentException ex) {
             throw BusinessException.conflict("BOOKING_AMOUNT_NOT_PAYABLE");
         }

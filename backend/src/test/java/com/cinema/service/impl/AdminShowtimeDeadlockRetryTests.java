@@ -41,7 +41,7 @@ class AdminShowtimeDeadlockRetryTests {
         Showtime first = harness.showtime();
         Showtime second = harness.showtime();
         when(harness.showtimes.findByIdForUpdate(1L)).thenReturn(Optional.of(first), Optional.of(second));
-        when(harness.rooms.findById(2L)).thenReturn(Optional.of(harness.room));
+        when(harness.rooms.findByIdForUpdate(2L)).thenReturn(Optional.of(harness.room));
         when(harness.bookings.existsByShowtimeId(1L)).thenReturn(false);
         when(harness.bookingSeats.existsByShowtimeId(1L)).thenReturn(false);
         when(harness.showtimes.saveAndFlush(first)).thenThrow(deadlock());
@@ -63,7 +63,7 @@ class AdminShowtimeDeadlockRetryTests {
     void stopsAfterThreeDeadlocksWithoutCommittingOrMappingToRoomConflict() {
         Harness harness = new Harness();
         when(harness.showtimes.findByIdForUpdate(1L)).thenReturn(Optional.of(harness.showtime()));
-        when(harness.rooms.findById(2L)).thenReturn(Optional.of(harness.room));
+        when(harness.rooms.findByIdForUpdate(2L)).thenReturn(Optional.of(harness.room));
         when(harness.bookings.existsByShowtimeId(1L)).thenReturn(false);
         when(harness.bookingSeats.existsByShowtimeId(1L)).thenReturn(false);
         when(harness.showtimes.saveAndFlush(org.mockito.ArgumentMatchers.any(Showtime.class))).thenThrow(deadlock());
@@ -83,7 +83,7 @@ class AdminShowtimeDeadlockRetryTests {
     void doesNotRetryOtherDatabaseErrorsAndRerunHistoryCanBlockRetry() {
         Harness databaseError = new Harness();
         when(databaseError.showtimes.findByIdForUpdate(1L)).thenReturn(Optional.of(databaseError.showtime()));
-        when(databaseError.rooms.findById(2L)).thenReturn(Optional.of(databaseError.room));
+        when(databaseError.rooms.findByIdForUpdate(2L)).thenReturn(Optional.of(databaseError.room));
         when(databaseError.bookings.existsByShowtimeId(1L)).thenReturn(false);
         when(databaseError.bookingSeats.existsByShowtimeId(1L)).thenReturn(false);
         DataIntegrityViolationException other = new DataIntegrityViolationException("other", new SQLException("other", "23505"));
@@ -95,7 +95,7 @@ class AdminShowtimeDeadlockRetryTests {
 
         Harness history = new Harness();
         when(history.showtimes.findByIdForUpdate(1L)).thenReturn(Optional.of(history.showtime()), Optional.of(history.showtime()));
-        when(history.rooms.findById(2L)).thenReturn(Optional.of(history.room));
+        when(history.rooms.findByIdForUpdate(2L)).thenReturn(Optional.of(history.room));
         when(history.bookings.existsByShowtimeId(1L)).thenReturn(false, true);
         when(history.bookingSeats.existsByShowtimeId(1L)).thenReturn(false);
         when(history.showtimes.saveAndFlush(org.mockito.ArgumentMatchers.any(Showtime.class))).thenThrow(deadlock());

@@ -25,6 +25,7 @@ public class PricingServiceImpl implements PricingService {
     }
 
     @Override
+    @Transactional(readOnly = true, noRollbackFor = BusinessException.class)
     public ResolvedSeatPrice resolveSeatPrice(Showtime showtime, Seat seat) {
         if (showtime == null || seat == null || showtime.getRoom() == null || seat.getRoom() == null
                 || !showtime.getRoom().getId().equals(seat.getRoom().getId())) {

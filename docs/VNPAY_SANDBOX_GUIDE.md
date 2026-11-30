@@ -22,7 +22,7 @@ VNPAY_RETURN_URL=http://localhost:8081/api/v1/payments/vnpay/return
 VNPAY_FRONTEND_RESULT_URL=http://localhost:5173/payment/result
 ```
 
-`application.yaml` mặc định dùng backend port 8080. Nếu đặt `PORT=8081`, chỉnh `VNPAY_RETURN_URL` tương ứng. `frontend/.env.example` có `VITE_API_BASE_URL`; chỉnh cùng backend port. Không đưa Hash Secret vào biến `VITE_*`.
+`application.yaml` mặc định dùng backend port 8081 và Return URL local cùng port. Nếu đổi `PORT`, đặt `VNPAY_RETURN_URL` tương ứng. Frontend local dùng `VITE_API_BASE_URL=/api/v1` và Vite proxy tới port 8081; không đưa Hash Secret vào biến `VITE_*`. Hướng dẫn demo HTTPS qua frontend proxy: `CLOUDFLARE_TUNNEL_SETUP.md`.
 
 ### PowerShell
 
@@ -47,7 +47,7 @@ cd backend
 
 ```powershell
 cd frontend
-$env:VITE_API_BASE_URL = 'http://localhost:8081/api/v1'
+$env:VITE_API_BASE_URL = '/api/v1'
 npm ci
 npm run dev
 ```
@@ -58,10 +58,12 @@ Mở Run/Debug Configurations của `CinemaApplication` hoặc Gradle `bootRun`.
 
 ## Return URL và IPN URL
 
-- Browser Return URL: `http://localhost:8081/api/v1/payments/vnpay/return` khi backend port 8081. Return chỉ xác minh chữ ký và chuyển về `/payment/result`; không phát vé.
+- Browser Return URL: `http://localhost:8081/api/v1/payments/vnpay/return` khi backend port 8081. Return có chữ ký hợp lệ được xử lý bằng cùng transaction như IPN; khi thanh toán thành công, booking/ghế/vé được cập nhật trước khi chuyển về `/payment/result`.
 - Server IPN URL: `https://<PUBLIC_HOST>/api/v1/payments/vnpay/ipn`. VNPAY yêu cầu HTTPS public để gọi server-to-server. Localhost không nhận được IPN từ VNPAY.
 
-Nếu cần tunnel HTTPS local, phải được chủ dự án cho phép riêng trước khi mở public tunnel/expose backend. Sau khi được phép, map tunnel tới backend local, đăng ký IPN URL ở cấu hình VNPAY và chỉ dùng credentials Sandbox. Tránh expose các endpoint khác; đóng tunnel sau khi thử. Không có tunnel/IPN, Return URL có thể tới trước và UI sẽ giữ trạng thái “Đang xác minh”; không tự suy diễn thành công.
+Kiểm tra trong **VNPAYGW SIT Testing → Cấu hình IPN URL** rằng Terminal Code khớp `VNPAY_TMN_CODE` của môi trường QA và URL đang lưu trỏ đến endpoint IPN backend ở trên. `/payment/result` là trang frontend cho người dùng, **không phải IPN URL**. Quick Tunnel có hostname mới mỗi lần tạo; URL của tunnel cũ không còn là callback hợp lệ sau khi tunnel dừng. Chỉ cập nhật cấu hình merchant khi backend QA dùng database tách biệt và endpoint HTTPS đích đã chạy, rồi thử GET không chữ ký để xác nhận endpoint trả `RspCode=97` trước khi tạo giao dịch mới.
+
+Để thử local khi tunnel tắt, giữ `VNPAY_RETURN_URL=http://localhost:8081/api/v1/payments/vnpay/return` và `VNPAY_FRONTEND_RESULT_URL=http://localhost:5173/payment/result` trong Environment variables của IntelliJ Backend rồi khởi động lại Backend. Mở frontend ở `http://localhost:5173`, tạo booking mới và hoàn tất Sandbox trong cùng trình duyệt; Return hợp lệ sẽ cập nhật payment và vé. Nếu khách đóng trình duyệt trước khi Return hoặc callback không hợp lệ, payment có thể vẫn `PENDING`; cần IPN public hoặc đối soát. Khi cần IPN public, dùng `scripts/start-tunnel.ps1` để tunnel tới Vite trên loopback, đặt hai URL theo hostname HTTPS mới, đăng ký IPN URL riêng ở Sandbox merchant portal và khởi động lại Backend. Xem `CLOUDFLARE_TUNNEL_SETUP.md`.
 
 ## Kiểm thử thủ công
 
@@ -77,19 +79,20 @@ Tài khoản member QA phải được tạo riêng trên local. Mọi callback 
 
 1. Tạo member, phim `NOW_SHOWING`, phòng/ghế, suất chiếu `SCHEDULED` mở bán và giá `ADMIN_APPROVED` + `ACTIVE` trên database local. V9 chỉ tạo phòng, không tạo ghế/suất; không có seed booking giả.
 2. Chọn suất và ghế, kiểm tra checkout hiển thị giá backend và đồng hồ hold tối đa 5 phút. Bấm “Thanh toán qua VNPAY”, xác nhận browser chỉ tới `sandbox.vnpayment.vn`.
-3. Dùng thông tin test chính thức do VNPAY cấp trong [hướng dẫn Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), không dùng thẻ thật. Kiểm tra IPN `RspCode`, rồi mở `/payment/result` và bấm “Kiểm tra lại trạng thái” nếu cần.
+3. Dùng thông tin test chính thức do VNPAY cấp trong [hướng dẫn Sandbox](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), không dùng thẻ thật. Trình duyệt phải quay lại Return URL local; kiểm tra payment `SUCCESS`, booking `PAID`, ghế `CONFIRMED` và vé `ISSUED` trên `/payment/result`. Nếu có IPN public, kiểm tra IPN `RspCode` và không phát vé trùng.
 4. Trên PostgreSQL local, đối chiếu bằng `SELECT id, booking_id, method, amount, status, provider_reference, vnp_transaction_no, response_code, transaction_status, paid_at FROM payments ORDER BY id DESC LIMIT 10;`. Không hiển thị Hash Secret.
 5. Kiểm tra `SELECT id, booking_code, status, expires_at FROM bookings ORDER BY id DESC LIMIT 10;`, `SELECT booking_id, seat_id, status FROM booking_seats ORDER BY id DESC LIMIT 10;` và `SELECT booking_seat_id, ticket_code, status FROM tickets ORDER BY id DESC LIMIT 10;` trên **database local**. Vé chỉ hợp lệ khi booking `PAID`, seat `CONFIRMED` và ticket `ISSUED`.
 
 ## Troubleshooting và đối soát
 
 - **Invalid signature:** kiểm tra TMN Code/Hash Secret đúng cặp, `vnp_` params sắp theo tên và URL encoding giống lúc ký. Không log secret hoặc toàn bộ callback URL. Đảm bảo callback không bị proxy sửa query.
-- **IPN không nhận:** xác minh HTTPS public, DNS/tunnel, route GET `/api/v1/payments/vnpay/ipn`, firewall và IPN URL đăng ký với VNPAY. Browser Return không thay IPN.
+- **IPN không nhận:** xác minh HTTPS public, DNS/tunnel, route GET `/api/v1/payments/vnpay/ipn`, firewall và IPN URL đăng ký với VNPAY. Browser Return có chữ ký xử lý được khi khách quay về, nhưng không xử lý được trường hợp khách đóng trình duyệt.
+- **Gateway báo lỗi sau OTP:** ghi mã tra cứu và thời điểm hiển thị, đối chiếu với giờ hết hạn của payment, rồi nhờ VNPAY tra nguyên nhân. IPN URL sai giải thích việc backend không nhận IPN, nhưng riêng lỗi sau OTP không thể quy cho IPN nếu chưa có kết quả tra cứu từ gateway. HTTP 200 của trang lỗi hoặc QUERYDR `99` không chứng minh giao dịch thành công.
 - **Amount mismatch (`RspCode=04`):** đối chiếu snapshot `payments.amount` với `vnp_Amount = VND × 100`; không sửa amount của attempt đã tạo.
-- **PENDING:** có thể IPN trễ, mất hoặc người dùng đóng tab. Tra cứu giao dịch qua Merchant portal/QUERYDR theo `provider_reference`, xác minh chữ ký response theo tài liệu, đối chiếu amount/status. **Không cập nhật DB bằng browser Return hoặc lời xác nhận của người dùng.** `VnpayQueryService` chuẩn bị truy vấn chỉ đọc và xác minh response; chưa có lịch tự động hay API public gọi service này.
+- **PENDING:** có thể IPN trễ, mất hoặc người dùng đóng tab trước Return. Tra cứu giao dịch qua Merchant portal/QUERYDR theo `provider_reference`, xác minh chữ ký response theo tài liệu, đối chiếu amount/status. **Không cập nhật DB bằng lời xác nhận của người dùng hoặc Return thiếu/sai chữ ký.** `VnpayQueryService` chuẩn bị truy vấn chỉ đọc và xác minh response; chưa có lịch tự động hay API public gọi service này.
 - **Đã thu tiền nhưng không có vé:** payment `SUCCESS` với booking `RECONCILIATION_REQUIRED`, hoặc payment `RECONCILIATION_REQUIRED` cho khoản thu thứ hai. Đối chiếu với VNPAY và booking/seat trên local DB; người có thẩm quyền quyết định xử lý thủ công/refund theo chính sách còn `TBD`. Không tự đổi payment thành `FAILED` để xóa dấu vết khoản thu.
 - **QUERYDR lỗi hoặc timeout:** giữ nguyên trạng thái, kiểm tra lại Merchant portal và thử truy vấn có kiểm soát. Response cần đúng chữ ký, `vnp_Command`, `vnp_TmnCode`, `vnp_TxnRef` và `vnp_Amount`; một response hợp lệ vẫn cần nhân viên đối chiếu trước khi xử lý tiền/vé. Chưa có scheduler, API admin hoặc quyền reconciliation được phê duyệt.
 
 ## Tình trạng xác minh
 
-Automated tests dùng test fixtures và PostgreSQL Testcontainers. Real Sandbox E2E: **NOT TESTED** nếu chưa có credentials Cinema và HTTPS IPN được duyệt. Không chạy migration nào trên Supabase dùng chung.
+Automated tests dùng test fixtures và PostgreSQL Testcontainers. Real Sandbox E2E: **NOT TESTED** cho đến khi có giao dịch Sandbox thực tế quay về Return URL và đối chiếu vé của đúng tài khoản. Kiểm tra SIT ngày 27/11/2026 thấy Terminal Code khớp cấu hình QA, nhưng IPN URL đang lưu trỏ tới Quick Tunnel cũ và `/payment/result`; hostname đó không còn bản ghi DNS công khai. Lỗi gateway sau OTP vẫn cần VNPAY giải thích bằng mã tra cứu, không được quy nguyên nhân chỉ từ sai IPN URL. Không chạy migration nào trên Supabase dùng chung.

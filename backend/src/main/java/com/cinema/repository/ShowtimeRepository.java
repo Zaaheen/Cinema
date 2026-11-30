@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
+    boolean existsByRoomId(Long roomId);
+
 
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Showtime s join fetch s.movie join fetch s.room where s.id = :showtimeId")
