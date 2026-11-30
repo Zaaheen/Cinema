@@ -14,11 +14,14 @@ import java.sql.Timestamp;
 import java.util.Set;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers(disabledWithoutDocker = true)
+@TestMethodOrder(org.junit.jupiter.api.MethodOrderer.OrderAnnotation.class)
 class MovieGenrePostgresMigrationTests {
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
@@ -27,15 +30,16 @@ class MovieGenrePostgresMigrationTests {
             .withPassword("cinema");
 
     @Test
-    void migratesFreshPostgresThroughV9AndRemainsIdempotent() throws Exception {
+    @Order(1)
+    void migratesFreshPostgresThroughV11AndRemainsIdempotent() throws Exception {
         Flyway flyway = flyway();
 
-        assertEquals(9, flyway.migrate().migrationsExecuted);
+        assertEquals(11, flyway.migrate().migrationsExecuted);
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
 
         try (Connection connection = connect()) {
-            assertEquals(Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9"), successfulVersions(connection));
+            assertEquals(Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), successfulVersions(connection));
             assertEquals(6, count(connection, "select count(*) from genres where is_selectable"));
             assertEquals(6, count(connection, "select count(*) from genres"));
             assertTrue(constraintExists(connection, "ux_genres_name"));
@@ -45,6 +49,7 @@ class MovieGenrePostgresMigrationTests {
     }
 
     @Test
+    @Order(2)
     void upgradesV1ThroughV6WithoutChangingLegacyMovieOrOperationalData() throws Exception {
         resetToVersionSix();
         try (Connection connection = connect()) {

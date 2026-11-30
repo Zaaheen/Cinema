@@ -124,6 +124,11 @@ function MovieHero({ movie }) {
 }
 
 function ShowtimeSection({ date, dates, onDateChange, onRetry, loading, error, showtimes }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [])
   const rooms = useMemo(() => {
     const groups = new Map()
     for (const showtime of showtimes) {
@@ -139,16 +144,19 @@ function ShowtimeSection({ date, dates, onDateChange, onRetry, loading, error, s
     <div className="movie-detail-section-heading"><div><h2 id="showtimes-title">Lịch chiếu</h2><p>Chọn ngày để xem các suất chiếu tại rạp.</p></div></div>
     <div className="movie-showtimes__dates" role="group" aria-label="Chọn ngày chiếu">{dates.map((value) => <button key={value} type="button" aria-pressed={date === value} onClick={() => onDateChange(value)} className="movie-showtimes__date"><span>{value === dates[0] ? 'Hôm nay' : value === dates[1] ? 'Ngày mai' : weekday.format(atNoon(value))}</span><strong>{value.slice(8, 10)}</strong><small>tháng {Number(value.slice(5, 7))}</small></button>)}</div>
     <div className="movie-showtimes__summary"><h3>{fullDate.format(atNoon(date))}</h3><p role="status" aria-live="polite">{loading ? 'Đang tải lịch chiếu…' : error ? 'Không tải được lịch chiếu.' : count > 0 ? `${count} suất chiếu` : 'Chưa có suất chiếu'}</p></div>
-    {loading ? <div className="movie-showtimes__loading" aria-hidden="true"><div className="movie-detail-skeleton movie-detail-skeleton--room" /><div className="movie-detail-skeleton movie-detail-skeleton--room" /></div> : error ? <div className="movie-detail-state movie-detail-state--error" role="alert"><h3>Không tải được lịch chiếu.</h3><p>Vui lòng thử lại sau ít phút.</p><button type="button" onClick={onRetry}>Thử lại</button></div> : count === 0 ? <div className="movie-detail-state"><h3>Không có suất chiếu ngày này.</h3><p>Vui lòng chọn ngày khác.</p></div> : <><div className="movie-showtimes__rooms">{rooms.map(([room, items]) => <article key={room} className="movie-showtimes__room"><header><h4>{room}</h4><span>{items.length} suất</span></header><div className="movie-showtimes__slots">{items.map((showtime) => <ShowtimeSlot key={showtime.id} showtime={showtime} />)}</div></article>)}</div><p className="movie-showtimes__note">Chọn giờ chiếu để xem sơ đồ ghế. Chức năng đặt vé trực tuyến đang được hoàn thiện.</p></>}
+    {loading ? <div className="movie-showtimes__loading" aria-hidden="true"><div className="movie-detail-skeleton movie-detail-skeleton--room" /><div className="movie-detail-skeleton movie-detail-skeleton--room" /></div> : error ? <div className="movie-detail-state movie-detail-state--error" role="alert"><h3>Không tải được lịch chiếu.</h3><p>Vui lòng thử lại sau ít phút.</p><button type="button" onClick={onRetry}>Thử lại</button></div> : count === 0 ? <div className="movie-detail-state"><h3>Không có suất chiếu còn mở bán ngày này.</h3><p>Vui lòng chọn ngày khác.</p></div> : <><div className="movie-showtimes__rooms">{rooms.map(([room, items]) => <article key={room} className="movie-showtimes__room"><header><h4>{room}</h4><span>{items.length} suất</span></header><div className="movie-showtimes__slots">{items.map((showtime) => <ShowtimeSlot key={showtime.id} showtime={showtime} now={now} />)}</div></article>)}</div><p className="movie-showtimes__note">Chọn giờ chiếu còn mở bán để xem sơ đồ ghế và đặt vé.</p></>}
   </section>
 }
 
-function ShowtimeSlot({ showtime }) {
+function ShowtimeSlot({ showtime, now }) {
   const start = clock.format(new Date(showtime.startsAt))
   const end = validDate(showtime.endsAt) ? clock.format(new Date(showtime.endsAt)) : null
   const label = `${start}${end ? ` đến ${end}` : ''}, ${showtime.roomName || 'phòng chưa cập nhật'}, xem sơ đồ ghế`
   const content = <><strong>{start}</strong>{end && <small>Đến {end}</small>}</>
-  return Number.isInteger(showtime.id) && showtime.id > 0
+  const bookable = Number.isInteger(showtime.id) && showtime.id > 0
+    && showtime.status === 'SCHEDULED' && validDate(showtime.startsAt)
+    && new Date(showtime.startsAt).getTime() > now + 30 * 60 * 1000
+  return bookable
     ? <Link className="movie-showtimes__slot" to={`/booking/seats?showtimeId=${showtime.id}`} aria-label={label}>{content}</Link>
     : <span className="movie-showtimes__slot movie-showtimes__slot--disabled" aria-label={`${start}, chưa thể xem sơ đồ ghế`}>{content}</span>
 }

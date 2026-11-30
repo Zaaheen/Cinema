@@ -27,8 +27,14 @@ public class Payment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "booking_id", nullable = false) private Booking booking;
     @Column(nullable = false, length = 30) private String method;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal amount;
-    @Column(nullable = false, length = 20) private String status;
+    @Column(nullable = false, length = 30) private String status;
     @Column(name = "provider_reference", length = 100) private String providerReference;
+    @Column(length = 3) private String currency;
+    @Column(name = "vnp_transaction_no", length = 30) private String vnpTransactionNo;
+    @Column(name = "response_code", length = 10) private String responseCode;
+    @Column(name = "transaction_status", length = 10) private String transactionStatus;
+    @Column(name = "bank_code", length = 30) private String bankCode;
+    @Column(name = "expires_at") private Instant expiresAt;
     @Column(name = "paid_at") private Instant paidAt;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;

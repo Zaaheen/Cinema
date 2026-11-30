@@ -14,5 +14,5 @@ import org.springframework.validation.annotation.Validated;
 public class CorsProperties {
 
     @NotEmpty
-    private List<String> allowedOrigins = List.of("http://localhost:5173");
+    private List<String> allowedOrigins = List.of("http://localhost:5173", "http://127.0.0.1:5173");
 }

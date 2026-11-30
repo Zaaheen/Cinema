@@ -60,7 +60,7 @@ public class AdminShowtimeServiceImpl implements AdminShowtimeService {
     public AdminShowtimeResponse create(AdminShowtimeCreateRequest request) {
         Movie movie = movieRepository.findByIdForUpdate(request.movieId())
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phim"));
-        Room room = roomRepository.findById(request.roomId())
+        Room room = roomRepository.findByIdForUpdate(request.roomId())
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phòng chiếu"));
         validateMovie(movie);
         validateRoom(room);
@@ -116,7 +116,7 @@ public class AdminShowtimeServiceImpl implements AdminShowtimeService {
 
     private AdminShowtimeResponse updateOnce(Long showtimeId, AdminShowtimePatchRequest request) {
         Showtime showtime = lockedEditableShowtime(showtimeId);
-        Room room = roomRepository.findById(request.roomId())
+        Room room = roomRepository.findByIdForUpdate(request.roomId())
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phòng chiếu"));
         validateRoom(room);
         Instant startsAt = request.startsAt().toInstant();

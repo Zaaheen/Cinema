@@ -31,6 +31,8 @@ public class Booking {
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal subtotal;
     @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2) private BigDecimal discountAmount;
     @Column(name = "points_used", nullable = false) private int pointsUsed;
+    @Column(name = "combo_subtotal", nullable = false, precision = 12, scale = 2) private BigDecimal comboSubtotal = BigDecimal.ZERO;
+    @Column(name = "points_discount_amount", nullable = false, precision = 12, scale = 2) private BigDecimal pointsDiscountAmount = BigDecimal.ZERO;
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2) private BigDecimal totalAmount;
     @Column(name = "expires_at") private Instant expiresAt;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
