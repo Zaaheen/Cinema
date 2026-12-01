@@ -25,11 +25,14 @@ import com.cinema.repository.ShowtimeRepository;
 import com.cinema.repository.SeatRepository;
 import com.cinema.repository.BookingSeatRepository;
 import com.cinema.service.CatalogService;
+import com.cinema.service.PricingService;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,6 +59,7 @@ public class CatalogServiceImpl implements CatalogService {
     private final ShowtimeRepository showtimeRepository;
     private final SeatRepository seatRepository;
     private final BookingSeatRepository bookingSeatRepository;
+    private final PricingService pricingService;
 
     public CatalogServiceImpl(
             MovieRepository movieRepository,
@@ -64,7 +68,8 @@ public class CatalogServiceImpl implements CatalogService {
             SeatPriceRepository seatPriceRepository,
             ShowtimeRepository showtimeRepository,
             SeatRepository seatRepository,
-            BookingSeatRepository bookingSeatRepository
+            BookingSeatRepository bookingSeatRepository,
+            PricingService pricingService
     ) {
         this.movieRepository = movieRepository;
         this.bannerRepository = bannerRepository;
@@ -73,6 +78,7 @@ public class CatalogServiceImpl implements CatalogService {
         this.showtimeRepository = showtimeRepository;
         this.seatRepository = seatRepository;
         this.bookingSeatRepository = bookingSeatRepository;
+        this.pricingService = pricingService;
     }
 
     @Override
@@ -223,10 +229,12 @@ public class CatalogServiceImpl implements CatalogService {
         Map<Long, BookingSeat> activeSeats = bookingSeatRepository.findActiveForSeatMap(showtimeId, now)
                 .stream()
                 .collect(Collectors.toMap(item -> item.getSeat().getId(), item -> item));
+        Map<String, Optional<BigDecimal>> pricesBySeatType = new HashMap<>();
         List<SeatMapResponse.SeatMapSeatResponse> seats = seatRepository
                 .findByRoomIdOrderByRowLabelAscSeatNumberAsc(showtime.getRoom().getId())
                 .stream()
-                .map(seat -> seatResponse(seat, activeSeats.get(seat.getId()), memberUsername, salesOpen))
+                .map(seat -> seatResponse(showtime, seat, activeSeats.get(seat.getId()), memberUsername,
+                        salesOpen, pricesBySeatType))
                 .toList();
         return new SeatMapResponse(
                 new SeatMapResponse.ShowtimeSeatMapResponse(
@@ -245,7 +253,8 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     private SeatMapResponse.SeatMapSeatResponse seatResponse(
-            Seat seat, BookingSeat bookingSeat, String memberUsername, boolean salesOpen
+            Showtime showtime, Seat seat, BookingSeat bookingSeat, String memberUsername, boolean salesOpen,
+            Map<String, Optional<BigDecimal>> pricesBySeatType
     ) {
         String availability;
         if (!salesOpen) {
@@ -262,8 +271,21 @@ public class CatalogServiceImpl implements CatalogService {
         } else {
             availability = "HELD";
         }
+        BigDecimal unitPrice = null;
+        if ("AVAILABLE".equals(availability)) {
+            unitPrice = pricesBySeatType.computeIfAbsent(seat.getSeatType(), ignored -> {
+                try {
+                    return Optional.ofNullable(pricingService.resolveSeatPrice(showtime, seat).amount());
+                } catch (BusinessException ex) {
+                    if (!"PRICE_NOT_CONFIGURED".equals(ex.getMessage())) {
+                        throw ex;
+                    }
+                    return Optional.empty();
+                }
+            }).orElse(null);
+        }
         return new SeatMapResponse.SeatMapSeatResponse(
-                seat.getId(), seat.getRowLabel(), seat.getSeatNumber(), seat.getSeatType(), availability);
+                seat.getId(), seat.getRowLabel(), seat.getSeatNumber(), seat.getSeatType(), availability, unitPrice);
     }
 
     @Override public HomeResponse home() {

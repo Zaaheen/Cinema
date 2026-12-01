@@ -13,8 +13,17 @@ import { PromotionFormPage } from '../pages/PromotionFormPage'
 import { PromotionDetailPage } from '../pages/PromotionDetailPage'
 import PromotionsPage from '../pages/PromotionsPage'
 import { SeatPriceAdminPage } from '../pages/SeatPriceAdminPage'
+import { AdminRoomsPage } from '../pages/AdminRoomsPage'
 import SeatsPage from '../pages/SeatsPage'
+import CheckoutPage from '../pages/CheckoutPage'
+import PaymentResultPage from '../pages/PaymentResultPage'
+import MyBookingsPage from '../pages/MyBookingsPage'
+import MyPointsPage from '../pages/MyPointsPage'
+import { AdminCombosPage } from '../pages/AdminCombosPage'
+import { AdminRefundsPage } from '../pages/AdminRefundsPage'
 import { AdminLayout } from '../components/AdminLayout'
+import { AdminDashboardPage } from '../pages/AdminDashboardPage'
+import { AdminShowtimeCalendarPage } from '../pages/AdminShowtimeCalendarPage'
 import { AdminMovieListPage } from '../pages/AdminMovieListPage'
 import { AdminMovieFormPage } from '../pages/AdminMovieFormPage'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -47,6 +56,10 @@ export function AppRoutes() {
           <Route path="account" element={<AccountPage />} />
           <Route path="account/profile" element={<Navigate to="/account" replace />} />
           <Route path="member" element={<MemberDashboardPage />} />
+          <Route path="checkout/:bookingId" element={<CheckoutPage />} />
+          <Route path="payment/result" element={<PaymentResultPage />} />
+          <Route path="member/bookings" element={<MyBookingsPage />} />
+          <Route path="member/points" element={<MyPointsPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['EMPLOYEE']} />}>
           <Route path="employee" element={<EmployeeDashboardPage />} />
@@ -55,7 +68,8 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute roles={['ADMIN']} />}>
         <Route path="admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="movies" replace />} />
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="schedule" element={<AdminShowtimeCalendarPage />} />
           <Route path="movies" element={<AdminMovieListPage />} />
           <Route path="movies/new" element={<AdminMovieFormPage />} />
           <Route path="movies/:movieId/edit" element={<AdminMovieFormPage />} />
@@ -64,6 +78,9 @@ export function AppRoutes() {
           <Route path="promotions/:id" element={<PromotionDetailPage />} />
           <Route path="promotions/:id/edit" element={<PromotionFormPage />} />
           <Route path="seat-prices" element={<SeatPriceAdminPage />} />
+          <Route path="rooms" element={<AdminRoomsPage />} />
+          <Route path="combos" element={<AdminCombosPage />} />
+          <Route path="refunds" element={<AdminRefundsPage />} />
         </Route>
       </Route>
 

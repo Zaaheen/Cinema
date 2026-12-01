@@ -2,8 +2,8 @@ package com.cinema.controller;
 
 import com.cinema.common.ApiResponse;
 import com.cinema.config.JwtProperties;
-import com.cinema.dto.auth.UserResponse;
 import com.cinema.dto.member.ChangePasswordRequest;
+import com.cinema.dto.member.MemberProfileResponse;
 import com.cinema.dto.member.UpdateProfileRequest;
 import com.cinema.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,13 +40,13 @@ public class MemberController {
 
     @GetMapping
     @Operation(summary = "Xem hồ sơ thành viên hiện tại")
-    public ApiResponse<UserResponse> me(Authentication authentication) {
-        return ApiResponse.ok(authService.me(authentication.getName()));
+    public ApiResponse<MemberProfileResponse> me(Authentication authentication) {
+        return ApiResponse.ok(authService.memberProfile(authentication.getName()));
     }
 
     @PatchMapping
     @Operation(summary = "Cập nhật hồ sơ thành viên hiện tại")
-    public ApiResponse<UserResponse> updateProfile(
+    public ApiResponse<MemberProfileResponse> updateProfile(
             Authentication authentication,
             @Valid @RequestBody UpdateProfileRequest request) {
         return ApiResponse.ok("Cập nhật hồ sơ thành công", authService.updateProfile(authentication.getName(), request));

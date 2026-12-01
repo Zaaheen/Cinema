@@ -11,6 +11,8 @@ public interface BookingSeatRepository extends JpaRepository<BookingSeat, Long> 
 
     boolean existsByShowtimeId(Long showtimeId);
 
+    List<BookingSeat> findByBookingIdOrderByIdAsc(Long bookingId);
+
     @Query("""
             select bs from BookingSeat bs
             join fetch bs.booking b

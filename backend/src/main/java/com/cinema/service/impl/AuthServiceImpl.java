@@ -5,6 +5,7 @@ import com.cinema.dto.auth.LoginRequest;
 import com.cinema.dto.auth.RegisterRequest;
 import com.cinema.dto.auth.UserResponse;
 import com.cinema.dto.member.ChangePasswordRequest;
+import com.cinema.dto.member.MemberProfileResponse;
 import com.cinema.dto.member.UpdateProfileRequest;
 import com.cinema.entity.Member;
 import com.cinema.entity.RefreshToken;
@@ -159,7 +160,16 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public UserResponse updateProfile(String username, UpdateProfileRequest request) {
+    @Transactional(readOnly = true)
+    public MemberProfileResponse memberProfile(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> BusinessException.unauthorized("Không tìm thấy tài khoản"));
+        Member member = memberRepository.findByUserUsername(username).orElse(null);
+        return MemberProfileResponse.from(user, member);
+    }
+
+    @Override
+    public MemberProfileResponse updateProfile(String username, UpdateProfileRequest request) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> BusinessException.unauthorized("Không tìm thấy tài khoản"));
         String email = normalize(request.email());
@@ -173,8 +183,26 @@ public class AuthServiceImpl implements AuthService {
         user.setFullName(request.fullName().trim());
         user.setEmail(email);
         user.setPhone(phone);
-        Member member = memberRepository.findByUserUsername(username).orElse(null);
-        return UserResponse.from(user, member);
+        Member member = memberRepository.findByUserUsername(username)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hồ sơ thành viên"));
+        if (request.birthDatePresent()) member.setBirthDate(request.birthDate());
+        if (request.genderPresent()) {
+            String gender = normalize(request.gender());
+            if (gender != null && !gender.equals("Nam") && !gender.equals("Nữ")
+                    && !gender.equals("Khác") && !gender.equals(member.getGender())) {
+                throw BusinessException.badRequest("Giới tính không hợp lệ");
+            }
+            member.setGender(gender);
+        }
+        if (request.identityNumberPresent()) member.setIdentityNumber(normalize(request.identityNumber()));
+        if (request.addressPresent()) member.setAddress(normalize(request.address()));
+        try {
+            // Resolve unique email/phone conflicts before the API response is sent.
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            throw BusinessException.conflict("Email hoặc số điện thoại đã được sử dụng");
+        }
+        return MemberProfileResponse.from(user, member);
     }
 
     @Override

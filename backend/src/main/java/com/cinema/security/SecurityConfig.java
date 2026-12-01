@@ -4,13 +4,17 @@ import com.cinema.config.CorsProperties;
 import com.cinema.config.JwtProperties;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -37,17 +41,21 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     private static final List<String> PUBLIC_GET_ENDPOINTS = List.of(
             "/api/v1/movies/**",
             "/api/v1/home",
             "/api/v1/showtimes/**",
             "/api/v1/promotions/**",
+            "/api/v1/combos",
             "/api/v1/ticket-prices/**");
 
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtProperties jwtProperties,
+            CorsConfigurationSource corsConfigurationSource,
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -62,7 +70,7 @@ public class SecurityConfig {
                         .requireCsrfProtectionMatcher(new OrRequestMatcher(
                                 PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/auth/refresh"),
                                 PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/auth/logout"))))
-                .cors(Customizer.withDefaults())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -82,6 +90,7 @@ public class SecurityConfig {
                                 "/error")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn", "/api/v1/payments/vnpay/return").permitAll()
                         .requestMatchers("/api/v1/members/**").hasRole("MEMBER")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/staff/**").hasAnyRole("EMPLOYEE", "ADMIN")
@@ -138,6 +147,15 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    @Bean
+    public ApplicationRunner runtimeCorsConfigurationLog(Environment environment, CorsProperties corsProperties) {
+        return args -> log.info("Cinema runtime: profiles={}, port={}, corsAllowedOrigins={}, corsEnvPresent={}",
+                Arrays.toString(environment.getActiveProfiles()),
+                environment.getProperty("server.port", "8080"),
+                corsProperties.getAllowedOrigins(),
+                environment.containsProperty("CORS_ALLOWED_ORIGINS"));
     }
 
     private JwtAuthenticationConverter jwtAuthenticationConverter() {

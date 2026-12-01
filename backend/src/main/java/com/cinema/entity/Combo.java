@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import java.math.BigDecimal;
 import java.time.Instant;
 import lombok.Getter;
@@ -24,8 +26,13 @@ public class Combo {
     private String description;
     @Column(nullable = false) private BigDecimal price;
     @Column(name = "image_url") private String imageUrl;
-    @Column(name = "items_json", columnDefinition = "jsonb") private String itemsJson;
+    // Legacy catalog JSON is read-only here; Hibernate must not bind it as varchar into jsonb.
+    @Column(name = "items_json", columnDefinition = "jsonb", insertable = false, updatable = false)
+    private String itemsJson;
     @Column(nullable = false) private boolean active;
     @Column(name = "created_at", updatable = false) private Instant createdAt;
     @Column(name = "updated_at") private Instant updatedAt;
+
+    @PrePersist void onCreate() { Instant now = Instant.now(); if (createdAt == null) createdAt = now; updatedAt = now; }
+    @PreUpdate void onUpdate() { updatedAt = Instant.now(); }
 }

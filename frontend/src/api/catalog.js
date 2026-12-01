@@ -35,3 +35,8 @@ export async function fetchSeatMap(showtimeId, config = {}) {
   const { data } = await apiClient.get(`/showtimes/${showtimeId}/seat-map`, config)
   return data.data
 }
+
+export async function fetchCombos(config = {}) {
+  const { data } = await apiClient.get('/combos', config)
+  return data.data
+}
