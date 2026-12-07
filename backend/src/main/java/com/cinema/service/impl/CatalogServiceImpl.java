@@ -8,6 +8,7 @@ import com.cinema.dto.catalog.BannerResponse;
 import com.cinema.dto.catalog.HomeResponse;
 import com.cinema.dto.catalog.HomeShowtimeResponse;
 import com.cinema.dto.catalog.MovieSummaryResponse;
+import com.cinema.dto.catalog.MovieShowtimesResponse;
 import com.cinema.dto.catalog.PromotionResponse;
 import com.cinema.dto.catalog.ShowtimeResponse;
 import com.cinema.dto.catalog.SeatMapResponse;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
@@ -221,6 +223,67 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
+    public List<MovieShowtimesResponse> showtimesByDate(LocalDate date) {
+
+        // 1. Lấy ngày hiện tại theo múi giờ Việt Nam.
+        LocalDate today = LocalDate.now(CINEMA_ZONE);
+
+        // 2. Không cho xem lịch chiếu của ngày đã qua.
+        if (date.isBefore(today)) {
+            return List.of();
+        }
+
+        // 3. Lấy thời điểm hiện tại.
+        Instant now = Instant.now();
+
+        // 4. Quy định thời điểm đóng bán trước giờ chiếu 30 phút.
+        Instant salesCloseThreshold = now.plus(Duration.ofMinutes(30));
+
+        // 5. Tính thời điểm bắt đầu ngày được chọn.
+        Instant startOfDay = date.atStartOfDay(CINEMA_ZONE)
+                .toInstant();
+
+        // 6. Tính thời điểm bắt đầu ngày tiếp theo.
+        Instant startOfNextDay = date.plusDays(1)
+                .atStartOfDay(CINEMA_ZONE)
+                .toInstant();
+
+        // 7. Lấy toàn bộ suất chiếu hợp lệ trong ngày.
+        List<Showtime> showtimes =
+                showtimeRepository.findPublicShowtimesByDate(
+                        startOfDay,
+                        startOfNextDay,
+                        salesCloseThreshold
+                );
+
+        // 8. Nhóm suất chiếu theo phim.
+        Map<Long, List<Showtime>> groupedShowtimes =
+                showtimes.stream()
+                        .collect(Collectors.groupingBy(
+                                showtime -> showtime.getMovie().getId(),
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
+        // 9. Chuyển từng nhóm thành DTO trả về frontend.
+        return groupedShowtimes.values()
+                .stream()
+                .map(movieShowtimes -> {
+
+                    Movie movie = movieShowtimes.get(0).getMovie();
+
+                    return new MovieShowtimesResponse(
+                            MovieSummaryResponse.from(movie),
+                            movieShowtimes.stream()
+                                    .map(ShowtimeResponse::from)
+                                    .toList()
+                    );
+                })
+                .toList();
+    }
+
+
+    @Override
     public SeatMapResponse seatMap(Long showtimeId, String memberUsername) {
         Showtime showtime = showtimeRepository.findById(showtimeId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy suất chiếu"));
@@ -265,8 +328,12 @@ public class CatalogServiceImpl implements CatalogService {
             availability = "AVAILABLE";
         } else if ("CONFIRMED".equals(bookingSeat.getStatus())) {
             availability = "SOLD";
+
         } else if (memberUsername != null
-                && memberUsername.equals(bookingSeat.getBooking().getMember().getUser().getUsername())) {
+                && bookingSeat.getBooking().getMember() != null
+                && bookingSeat.getBooking().getMember().getUser() != null
+                && memberUsername.equals(
+                bookingSeat.getBooking().getMember().getUser().getUsername())) {
             availability = "OWN_HELD";
         } else {
             availability = "HELD";

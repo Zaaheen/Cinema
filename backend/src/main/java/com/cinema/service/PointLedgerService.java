@@ -69,6 +69,12 @@ public class PointLedgerService {
     }
 
     public void recordPaid(Booking booking) {
+
+        // Khách vãng lai không có tài khoản Member nên không ghi nhận điểm.
+        if (booking.getMember() == null) {
+            return;
+        }
+
         Member member = lockMember(booking.getMember().getId());
         if (booking.getPointsUsed() > 0) {
             record(member, booking, "REDEEM", -booking.getPointsUsed(), "Điểm dùng cho đơn đặt vé");
@@ -91,6 +97,12 @@ public class PointLedgerService {
     }
 
     public void reverseAfterRefund(Booking booking) {
+
+        // Khách vãng lai không có điểm thành viên để hoàn hoặc thu hồi.
+        if (booking.getMember() == null) {
+            return;
+        }
+
         Member member = lockMember(booking.getMember().getId());
         if (booking.getPointsUsed() > 0) {
             record(member, booking, "REDEEM_REFUND", booking.getPointsUsed(), "Hoàn điểm đã dùng khi hoàn tiền");

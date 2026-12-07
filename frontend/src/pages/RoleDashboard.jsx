@@ -14,16 +14,34 @@ const DASHBOARDS = {
       ['Quản lý khuyến mãi', 'Thêm, xem, sửa và xóa các chương trình khuyến mãi.', '/admin/promotions'],
     ],
   },
+
   EMPLOYEE: {
     eyebrow: 'Nhân viên',
     title: 'Quầy phục vụ',
     description: 'Khu vực dành cho nhân viên vận hành và hỗ trợ khách hàng tại rạp.',
     cards: [
-      ['Tra cứu thành viên', 'API tra cứu thành viên sẽ được bổ sung cùng nghiệp vụ nội bộ.'],
-      ['Bán vé tại quầy', 'Luồng bán vé chỉ mở khi booking và payment được duyệt, triển khai.'],
-      ['Danh sách phim', 'Xem catalog công khai và hỗ trợ khách lựa chọn phim.'],
+      [
+        'Tra cứu thành viên',
+        'API tra cứu thành viên sẽ được bổ sung cùng nghiệp vụ nội bộ.',
+      ],
+      [
+        'Bán vé tại quầy',
+        'Chọn phim, suất chiếu, ghế và xác nhận bán vé cho khách hàng.',
+        '/employee/ticket-sales',
+      ],
+      [
+        'Danh sách phim',
+        'Xem catalog công khai và hỗ trợ khách lựa chọn phim.',
+        '/movies',
+      ],
+      [
+        'Báo cáo doanh thu',
+        'Theo dõi đơn vé đã tạo, doanh thu và các giao dịch tiền mặt do bạn xác nhận.',
+        '/employee/sales-reports',
+      ],
     ],
   },
+
   MEMBER: {
     eyebrow: 'Thành viên',
     title: 'Không gian thành viên',

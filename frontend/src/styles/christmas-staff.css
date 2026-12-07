@@ -1,0 +1,435 @@
+
+/* =========================================
+   1. MÀU SẮC CHỦ ĐẠO GIÁNG SINH
+   ========================================= */
+
+.staff-christmas {
+    --noel-red: #8f1830;
+    --noel-red-light: #b92d48;
+    --noel-gold: #d7b56d;
+    --noel-green: #153d35;
+    --noel-panel: rgba(31, 25, 29, 0.94);
+
+    min-height: 100vh;
+    color: #f8f0e8;
+    position: relative;
+    isolation: isolate;
+
+    /* Nền được lấy từ EmployeeChristmasLayout */
+    background: transparent;
+}
+
+/* =========================================
+   2. GIAO DIỆN GIÁNG SINH CHUNG NHÂN VIÊN
+   ========================================= */
+
+.employee-christmas {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    color: #f8f0e8;
+
+    background-image:
+            linear-gradient(
+                    rgba(18, 7, 13, 0.58),
+                    rgba(18, 7, 13, 0.72)
+            ),
+            url('/images/christmas-cinema-bg.png');
+
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.employee-christmas__content {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+}
+
+/* Không để nền trang con che hình nền chung */
+.employee-christmas__content .page-container {
+    background: transparent !important;
+    position: relative;
+}
+
+/* =========================================
+   3. HIỆU ỨNG TUYẾT RƠI
+   ========================================= */
+
+.employee-christmas::before,
+.employee-christmas::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+
+    background-image:
+            radial-gradient(3px 3px at 40px 60px, #fff 98%, transparent),
+            radial-gradient(2px 2px at 130px 180px, #fff 98%, transparent),
+            radial-gradient(3px 3px at 280px 100px, #fff 98%, transparent),
+            radial-gradient(2px 2px at 390px 240px, #fff 98%, transparent),
+            radial-gradient(3px 3px at 520px 40px, #fff 98%, transparent),
+            radial-gradient(2px 2px at 690px 160px, #fff 98%, transparent);
+
+    background-size: 760px 320px;
+    opacity: 0.38;
+    animation: christmas-snow 18s linear infinite;
+}
+
+.employee-christmas::after {
+    background-size: 520px 280px;
+    opacity: 0.2;
+    transform: translateX(80px);
+    animation-duration: 26s;
+}
+
+@keyframes christmas-snow {
+    from {
+        background-position: 0 -320px;
+    }
+
+    to {
+        background-position: 100px 640px;
+    }
+}
+
+/* =========================================
+   4. KHUNG NỘI DUNG NHÂN VIÊN
+   ========================================= */
+
+.staff-christmas__container {
+    width: min(1440px, calc(100% - 36px));
+    margin: 0 auto;
+    padding: 36px 0 64px;
+    position: relative;
+    z-index: 1;
+}
+
+.staff-christmas__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.staff-christmas__eyebrow {
+    color: var(--noel-gold);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+.staff-christmas__title {
+    margin: 7px 0;
+    color: #fff7ef;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 850;
+}
+
+.staff-christmas__subtitle {
+    color: #c8b9bb;
+}
+
+/* =========================================
+   5. CÁC KHUNG PANEL
+   ========================================= */
+
+.staff-christmas__panel {
+    background: var(--noel-panel);
+    border: 1px solid rgba(215, 181, 109, 0.24);
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
+    padding: 22px;
+    margin-top: 22px;
+    backdrop-filter: blur(10px);
+}
+
+.staff-christmas__panel h2,
+.staff-christmas__panel h3 {
+    color: #fff4e7;
+}
+
+/* =========================================
+   6. NÚT BẤM GIÁNG SINH
+   ========================================= */
+
+.staff-christmas__button {
+    min-height: 44px;
+    border: 1px solid var(--noel-gold);
+    border-radius: 10px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, var(--noel-red), #651426);
+    color: white;
+    font-weight: 800;
+    transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.staff-christmas__button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+.staff-christmas__button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.staff-christmas__button--hold {
+    background: linear-gradient(135deg, #d7b56d, #a77b32);
+    border-color: #f3d58c;
+    color: #24150b;
+    margin-top: 12px;
+}
+
+/* Nút lưu combo, khuyến mãi và điểm */
+.staff-christmas__button--save {
+    background: linear-gradient(135deg, #d7b56d, #a77b32);
+    border-color: #f3d58c;
+    color: #24150b;
+}
+
+/* Nút thanh toán tiền mặt */
+.staff-christmas__button--cash {
+    background: linear-gradient(135deg, #21845b, #145c3e);
+    border-color: #65d69a;
+    color: #ffffff;
+}
+
+/* Nút thanh toán VNPAY */
+.staff-christmas__button--vnpay {
+    background: linear-gradient(135deg, #1769aa, #123f79);
+    border-color: #68b8f5;
+    color: #ffffff;
+}
+
+/* Hiệu ứng khi di chuột */
+.staff-christmas__button--save:hover:not(:disabled),
+.staff-christmas__button--cash:hover:not(:disabled),
+.staff-christmas__button--vnpay:hover:not(:disabled) {
+    filter: brightness(1.2);
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   7. SƠ ĐỒ GHẾ
+   ========================================= */
+
+.leader-seat-map {
+    overflow-x: auto;
+    padding: 22px 12px;
+    border: 1px solid rgba(215, 181, 109, 0.2);
+    border-radius: 16px;
+    background: rgba(15, 13, 15, 0.65);
+}
+
+.leader-seat-map__screen-wrap {
+    min-width: 620px;
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.leader-seat-map__screen {
+    width: min(520px, 75%);
+    margin: 0 auto 14px;
+    padding: 12px;
+    color: #e8d5b5;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    border-top: 4px solid #d8b978;
+    border-radius: 50% 50% 8px 8px;
+    background: linear-gradient(
+            180deg,
+            rgba(215, 181, 109, 0.18),
+            transparent
+    );
+    box-shadow: 0 -8px 28px rgba(215, 181, 109, 0.12);
+}
+
+.leader-seat-map__screen-wrap p {
+    color: #b9aeb0;
+    font-size: 12px;
+}
+
+.leader-seat-map__rows {
+    min-width: 620px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-items: center;
+}
+
+.leader-seat-map__row {
+    display: grid;
+    grid-template-columns: 24px auto 24px;
+    align-items: center;
+    gap: 10px;
+}
+
+.leader-seat-map__row-label {
+    color: #e7c98e;
+    font-size: 12px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.leader-seat-map__seat-list {
+    display: grid;
+    grid-template-columns: repeat(12, 38px);
+    gap: 8px;
+}
+
+.leader-seat {
+    width: 38px;
+    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    color: #f6eeee;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+button.leader-seat {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.leader-seat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.seat--available {
+    background: #393236;
+}
+
+.seat--selected {
+    background: #287d68;
+    border: 2px solid #a8e3c5;
+}
+
+.seat--own-held {
+    background: #8e315e;
+}
+
+.seat--held {
+    background: #80651e;
+}
+
+.seat--sold {
+    background: #671b28;
+    color: #e7aab1;
+}
+
+.seat--unavailable {
+    background: #100e10;
+    color: #716a6d;
+}
+
+.seat--not-for-sale {
+    background: #242124;
+    color: #827b7e;
+}
+
+/* =========================================
+   8. CHÚ THÍCH TRẠNG THÁI GHẾ
+   ========================================= */
+
+.leader-seat-map__legend {
+    min-width: 620px;
+    margin: 28px auto 0;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(130px, 1fr));
+    gap: 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.leader-seat-map__legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #d7ccce;
+    font-size: 12px;
+}
+
+.leader-seat--sample {
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
+    border-radius: 2px;
+    border: 0;
+}
+
+/* =========================================
+   9. PHIM SẮP CHIẾU
+   ========================================= */
+
+.staff-coming-soon {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 16px;
+}
+
+.staff-coming-soon__card {
+    overflow: hidden;
+    border: 1px solid rgba(215, 181, 109, 0.2);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.staff-coming-soon__poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    background: #282126;
+}
+
+.staff-coming-soon__details {
+    padding: 12px;
+}
+
+.staff-coming-soon__details h3 {
+    color: #fff2e8;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.staff-coming-soon__details p {
+    margin-top: 6px;
+    color: #c5b6b8;
+    font-size: 12px;
+}
+
+/* =========================================
+   10. RESPONSIVE
+   ========================================= */
+
+@media (max-width: 640px) {
+    .staff-christmas__container {
+        width: min(100% - 20px, 1440px);
+    }
+
+    .staff-christmas__panel {
+        padding: 14px;
+    }
+
+    .leader-seat-map {
+        padding: 16px 8px;
+    }
+
+    .employee-christmas {
+        background-attachment: scroll;
+    }
+}
