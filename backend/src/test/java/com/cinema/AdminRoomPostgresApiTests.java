@@ -55,9 +55,9 @@ class AdminRoomPostgresApiTests {
     @Autowired private Flyway flyway;
 
     @Test
-    void freshV1ThroughV11SchemaProtectsSeatPositionsAndScheduledLayout() throws Exception {
+    void freshV1ThroughV13SchemaProtectsSeatPositionsAndScheduledLayout() throws Exception {
         flyway.validate();
-        assertEquals("11", flyway.info().current().getVersion().toString());
+        assertEquals("13", flyway.info().current().getVersion().toString());
         MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filter).build();
         String admin = bearer();
         String roomJson = mvc.perform(post("/api/v1/admin/rooms").header("Authorization", admin)
