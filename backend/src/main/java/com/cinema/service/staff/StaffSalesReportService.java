@@ -3,6 +3,7 @@ package com.cinema.service.staff;
 
 import com.cinema.dto.staff.StaffSalesSummaryResponse;
 import com.cinema.entity.User;
+import com.cinema.exception.BusinessException;
 import com.cinema.repository.BookingRepository;
 import com.cinema.repository.UserRepository;
 
@@ -37,12 +38,11 @@ public class StaffSalesReportService {
             Instant fromDate,
             Instant toDate
     ) {
-        // 1. Kiểm tra khoảng thời gian
+        // 1. Kiểm tra khoảng thời gian.
+        // Dữ liệu sai phải trả 400 theo contract, không rơi vào handler 500.
         if (fromDate != null && toDate != null
                 && !fromDate.isBefore(toDate)) {
-            throw new IllegalArgumentException(
-                    "Ngày bắt đầu phải trước ngày kết thúc"
-            );
+            throw BusinessException.badRequest("INVALID_REPORT_DATE_RANGE");
         }
         // Tạo khoảng thời gian mặc định nếu người dùng không chọn ngày
         Instant effectiveFromDate = fromDate != null
@@ -53,11 +53,12 @@ public class StaffSalesReportService {
                 ? toDate
                 : MAX_REPORT_DATE;
 
-        // 2. Tìm nhân viên đang đăng nhập
+        // 2. Tìm nhân viên đang đăng nhập.
+        // APPROVED 10/12/2026: thiếu hồ sơ nhân viên trả 403 EMPLOYEE_NOT_FOUND,
+        // không để IllegalArgumentException rơi vào handler 500.
         User employee = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Không tìm thấy nhân viên"
-                ));
+                .orElseThrow(() ->
+                        BusinessException.forbidden("EMPLOYEE_NOT_FOUND"));
 
         // 3. Thống kê đơn hàng do nhân viên tạo
         Long totalCreatedBookings =

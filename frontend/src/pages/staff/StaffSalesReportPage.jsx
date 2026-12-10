@@ -62,12 +62,12 @@ function getErrorMessage(error) {
 
 function SummaryCard({ title, value, description }) {
     return (
-        <article className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-lg">
-            <p className="text-sm text-white/65">{title}</p>
-            <p className="mt-3 text-2xl font-bold text-white">
+        <article className="staff-report__card">
+            <p className="staff-report__metric-label">{title}</p>
+            <p className="staff-report__metric-value">
                 {value}
             </p>
-            <p className="mt-2 text-xs text-white/45">
+            <p className="staff-report__metric-description">
                 {description}
             </p>
         </article>
@@ -127,24 +127,24 @@ export default function StaffSalesReportPage() {
     }, [loadReport])
 
     return (
-        <section className="mx-auto w-full max-w-7xl px-4 py-8 text-white md:px-8">
+        <section className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8">
             <div className="mb-8">
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">
+                <p className="staff-report__eyebrow">
                     Khu vực nhân viên
                 </p>
 
-                <h1 className="mt-2 text-3xl font-bold md:text-4xl">
+                <h1 className="mt-2 text-3xl font-semibold md:text-4xl">
                     Báo cáo bán vé
                 </h1>
 
-                <p className="mt-3 text-sm text-white/60">
+                <p className="staff-report__muted mt-3 text-sm">
                     Theo dõi các đơn bán vé do bạn tạo và các giao dịch
                     tiền mặt do bạn xác nhận.
                 </p>
             </div>
 
             {/* Bộ lọc ngày */}
-            <div className="mb-8 rounded-2xl border border-white/10 bg-white/[0.06] p-5">
+            <div className="staff-report__card mb-8">
                 <h2 className="mb-4 text-lg font-semibold">
                     Lọc theo thời gian
                 </h2>
@@ -153,7 +153,7 @@ export default function StaffSalesReportPage() {
                     <div className="flex-1">
                         <label
                             htmlFor="fromDate"
-                            className="mb-2 block text-sm text-white/70"
+                            className="staff-report__label mb-2 block text-sm"
                         >
                             Từ ngày
                         </label>
@@ -164,14 +164,14 @@ export default function StaffSalesReportPage() {
                             value={fromDate}
                             max={toDate || undefined}
                             onChange={(event) => setFromDate(event.target.value)}
-                            className="w-full rounded-lg border border-white/15 bg-slate-900 px-4 py-3 text-white"
+                            className="w-full border bg-[#191718] px-4 py-3 text-[#f3efed]"
                         />
                     </div>
 
                     <div className="flex-1">
                         <label
                             htmlFor="toDate"
-                            className="mb-2 block text-sm text-white/70"
+                            className="staff-report__label mb-2 block text-sm"
                         >
                             Đến ngày
                         </label>
@@ -182,7 +182,7 @@ export default function StaffSalesReportPage() {
                             value={toDate}
                             min={fromDate || undefined}
                             onChange={(event) => setToDate(event.target.value)}
-                            className="w-full rounded-lg border border-white/15 bg-slate-900 px-4 py-3 text-white"
+                            className="w-full border bg-[#191718] px-4 py-3 text-[#f3efed]"
                         />
                     </div>
 
@@ -190,7 +190,7 @@ export default function StaffSalesReportPage() {
                         type="button"
                         onClick={loadReport}
                         disabled={loading}
-                        className="rounded-lg bg-amber-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="staff-report__action px-6 py-3 disabled:cursor-not-allowed disabled:opacity-55"
                     >
                         {loading ? 'Đang tải...' : 'Lọc báo cáo'}
                     </button>
@@ -235,34 +235,34 @@ export default function StaffSalesReportPage() {
             </div>
 
             {/* Bảng lịch sử */}
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06]">
+            <div className="staff-report__card staff-report__card--table overflow-hidden">
                 <div className="flex flex-col gap-2 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 className="text-xl font-bold">
+                        <h2 className="text-xl font-semibold">
                             Lịch sử bán vé
                         </h2>
-                        <p className="mt-1 text-sm text-white/50">
+                        <p className="staff-report__muted mt-1 text-sm">
                             Các đơn bán tại quầy có liên quan đến tài khoản của bạn.
                         </p>
                     </div>
 
-                    <span className="text-sm text-white/60">
+                    <span className="staff-report__muted text-sm">
                         {history.length} đơn
                     </span>
                 </div>
 
                 {loading ? (
-                    <div className="p-10 text-center text-white/60">
+                    <div className="staff-report__muted p-10 text-center">
                         Đang tải dữ liệu...
                     </div>
                 ) : history.length === 0 ? (
-                    <div className="p-10 text-center text-white/60">
+                    <div className="staff-report__muted p-10 text-center">
                         Không có đơn bán vé nào trong khoảng thời gian này.
                     </div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1050px] text-left text-sm">
-                            <thead className="bg-white/[0.04] text-white/60">
+                    <div className="staff-report__table-wrap">
+                        <table className="staff-report__table w-full text-left text-sm">
+                            <thead>
                             <tr>
                                 <th className="px-4 py-4">Mã đơn</th>
                                 <th className="px-4 py-4">Phim</th>
@@ -275,13 +275,12 @@ export default function StaffSalesReportPage() {
                             </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-white/10">
+                            <tbody>
                             {history.map((sale) => (
                                 <tr
                                     key={sale.bookingId}
-                                    className="transition hover:bg-white/[0.04]"
                                 >
-                                    <td className="px-4 py-4 font-semibold text-amber-300">
+                                    <td className="staff-report__booking-code font-semibold">
                                         {sale.bookingCode}
                                     </td>
 
@@ -301,17 +300,17 @@ export default function StaffSalesReportPage() {
                                         {sale.confirmedByEmployeeName || 'Tự động'}
                                     </td>
 
-                                    <td className="whitespace-nowrap px-4 py-4">
+                                    <td className="whitespace-nowrap">
                                         {formatDateTime(sale.createdAt)}
                                     </td>
 
-                                    <td className="px-4 py-4">
-                                            <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+                                    <td>
+                                            <span className="font-medium">
                                                 {sale.paymentMethod || '—'}
                                             </span>
                                     </td>
 
-                                    <td className="whitespace-nowrap px-4 py-4 text-right font-semibold">
+                                    <td className="staff-report__numeric whitespace-nowrap font-semibold">
                                         {formatCurrency(sale.totalAmount)}
                                     </td>
                                 </tr>
@@ -322,7 +321,7 @@ export default function StaffSalesReportPage() {
                 )}
             </div>
 
-            <p className="mt-4 text-xs text-white/40">
+            <p className="staff-report__muted mt-4 text-sm">
                 Lưu ý: Doanh thu tạo đơn và doanh thu xác nhận CASH là hai
                 cách thống kê trách nhiệm nhân viên, không cộng hai chỉ số
                 này với nhau để tính tổng doanh thu của rạp.

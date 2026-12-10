@@ -4,8 +4,10 @@ package com.cinema.service.staff;
 import com.cinema.dto.staff.StaffSaleHistoryResponse;
 import com.cinema.entity.Booking;
 import com.cinema.entity.Payment;
+import com.cinema.exception.BusinessException;
 import com.cinema.repository.BookingRepository;
 import com.cinema.repository.PaymentRepository;
+import com.cinema.repository.UserRepository;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,13 +26,16 @@ public class StaffSaleHistoryService {
 
     private final BookingRepository bookingRepository;
     private final PaymentRepository paymentRepository;
+    private final UserRepository userRepository;
 
     public StaffSaleHistoryService(
             BookingRepository bookingRepository,
-            PaymentRepository paymentRepository
+            PaymentRepository paymentRepository,
+            UserRepository userRepository
     ) {
         this.bookingRepository = bookingRepository;
         this.paymentRepository = paymentRepository;
+        this.userRepository = userRepository;
     }
 
     public List<StaffSaleHistoryResponse> getMySaleHistory(
@@ -38,12 +43,11 @@ public class StaffSaleHistoryService {
             Instant fromDate,
             Instant toDate
     ) {
-        // Kiểm tra khoảng thời gian
+        // Kiểm tra khoảng thời gian.
+        // Dữ liệu sai phải trả 400 theo contract, không rơi vào handler 500.
         if (fromDate != null && toDate != null
                 && !fromDate.isBefore(toDate)) {
-            throw new IllegalArgumentException(
-                    "Ngày bắt đầu phải trước ngày kết thúc"
-            );
+            throw BusinessException.badRequest("INVALID_REPORT_DATE_RANGE");
         }
         // Tạo khoảng thời gian mặc định nếu người dùng không chọn ngày
         Instant effectiveFromDate = fromDate != null
@@ -53,6 +57,12 @@ public class StaffSaleHistoryService {
         Instant effectiveToDate = toDate != null
                 ? toDate
                 : MAX_REPORT_DATE;
+
+        // APPROVED 10/12/2026: thiếu hồ sơ nhân viên trả 403 EMPLOYEE_NOT_FOUND
+        // như các endpoint quầy/báo cáo khác, không trả 200 rỗng.
+        userRepository.findByUsername(username)
+                .orElseThrow(() ->
+                        BusinessException.forbidden("EMPLOYEE_NOT_FOUND"));
 
         // Lấy danh sách đơn hàng của nhân viên
         List<Booking> bookings =

@@ -12,6 +12,7 @@ import com.cinema.repository.BookingRepository;
 import com.cinema.repository.BookingSeatRepository;
 import com.cinema.repository.PaymentRepository;
 import com.cinema.repository.TicketRepository;
+import com.cinema.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -36,6 +37,7 @@ public class VnpayPaymentService {
     private final BookingSeatRepository bookingSeats;
     private final PaymentRepository payments;
     private final TicketRepository tickets;
+    private final UserRepository users;
 
     public VnpayPaymentService(
             VnpayProperties properties,
@@ -43,7 +45,8 @@ public class VnpayPaymentService {
             BookingRepository bookings,
             BookingSeatRepository bookingSeats,
             PaymentRepository payments,
-            TicketRepository tickets) {
+            TicketRepository tickets,
+            UserRepository users) {
 
         this.properties = properties;
         this.signature = signature;
@@ -51,6 +54,7 @@ public class VnpayPaymentService {
         this.bookingSeats = bookingSeats;
         this.payments = payments;
         this.tickets = tickets;
+        this.users = users;
     }
 
     // =====================================================
@@ -85,6 +89,12 @@ public class VnpayPaymentService {
             Long bookingId,
             String remoteAddress) {
 
+        // APPROVED 10/12/2026: thiếu hồ sơ nhân viên trả 403 EMPLOYEE_NOT_FOUND,
+        // như các endpoint quầy còn lại, trước khi kiểm tra VNPAY đang bật hay không.
+        users.findByUsername(employeeUsername)
+                .orElseThrow(() ->
+                        BusinessException.forbidden("EMPLOYEE_NOT_FOUND"));
+
         if (!properties.enabled()) {
             throw BusinessException.serviceUnavailable("VNPAY_SANDBOX_DISABLED");
         }
@@ -97,7 +107,8 @@ public class VnpayPaymentService {
             throw BusinessException.notFound("BOOKING_NOT_FOUND");
         }
 
-        // Nhân viên chỉ được thanh toán booking do mình tạo.
+        // APPROVED 10/12/2026: chỉ người tạo đơn được tạo VNPAY; ADMIN khác
+        // người tạo cũng nhận 404 BOOKING_NOT_FOUND như contract hiện hành.
         if (booking.getCreatedByUser() == null
                 || !employeeUsername.equals(booking.getCreatedByUser().getUsername())) {
             throw BusinessException.notFound("BOOKING_NOT_FOUND");

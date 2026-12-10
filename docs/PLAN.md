@@ -72,6 +72,7 @@
 - Cộng điểm sau thanh toán thành công, lịch sử điểm, chống cộng trùng.
 - Hardening: validation, phân quyền, responsive, xử lý lỗi, test tích hợp.
 - Deploy frontend Cloudflare Pages, backend Cloud Run, Supabase; smoke test và README.
+- **Ngoài phạm vi PR #11 (quyết định 10/12/2026):** check-in `ISSUED → CHECKED_IN` chưa được duyệt; controller/service/trang check-in và các route tương ứng đã được tách khỏi PR #11, sẽ triển khai ở PR riêng sau khi chủ dự án chốt state machine/quyền/cửa sổ thời gian.
 
 ## 4. Phân công của Thuận (theo `0.1 Task.xlsx`)
 

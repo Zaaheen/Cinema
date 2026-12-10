@@ -181,16 +181,16 @@ export function StaffMoviePage() {
     }
 
     return (
-        <main className="staff-christmas min-h-screen px-4 py-10 text-[#f8f0e8] md:px-8">
+        <main className="staff-christmas min-h-screen px-4 py-10 md:px-8">
             <div className="mx-auto max-w-6xl">
 
                 {/* TIÊU ĐỀ */}
                 <div>
-                    <p className="mb-2 text-sm font-bold uppercase tracking-wider text-primary">
+                    <p className="staff-christmas__eyebrow mb-2">
                         Nhân viên
                     </p>
 
-                    <h1 className="text-3xl font-bold">
+                    <h1 className="text-3xl font-semibold">
                         Bán vé tại quầy
                     </h1>
 
@@ -201,7 +201,7 @@ export function StaffMoviePage() {
 
                 {/* PHẦN 1: CHỌN NGÀY */}
                 <section className="mt-10">
-                    <h2 className="mb-5 text-xl font-bold">
+                    <h2 className="mb-5 text-xl font-semibold">
                         1. Chọn ngày chiếu
                     </h2>
 
@@ -210,8 +210,9 @@ export function StaffMoviePage() {
                             <button
                                 key={date}
                                 type="button"
+                                aria-pressed={selectedDate === date}
                                 onClick={() => handleSelectDate(date)}
-                                className={`rounded-xl border p-4 text-center transition ${
+                                className={`min-h-20 rounded-xl border p-4 text-center transition-colors ${
                                     selectedDate === date
                                         ? 'border-primary bg-primary-container/30 ring-2 ring-primary'
                                         : 'border-outline-variant hover:border-primary'
@@ -237,7 +238,7 @@ export function StaffMoviePage() {
 
                 {/* PHẦN 2: DANH SÁCH PHIM TRONG NGÀY */}
                 <section className="mt-12">
-                    <h2 className="mb-5 text-xl font-bold">
+                    <h2 className="mb-5 text-xl font-semibold">
                         2. Chọn phim
                     </h2>
 
@@ -273,8 +274,9 @@ export function StaffMoviePage() {
                                     <button
                                         key={movie.id}
                                         type="button"
+                                        aria-pressed={isSelected}
                                         onClick={() => handleSelectMovie(movie.id)}
-                                        className={`overflow-hidden rounded-xl border text-left transition ${
+                                        className={`overflow-hidden rounded-xl border text-left transition-colors ${
                                             isSelected
                                                 ? 'border-primary ring-2 ring-primary'
                                                 : 'border-outline-variant hover:border-primary'
@@ -310,7 +312,7 @@ export function StaffMoviePage() {
                                             </p>
 
                                             {isSelected && (
-                                                <p className="mt-2 text-sm font-bold text-primary">
+                                                <p className="mt-2 text-sm font-semibold text-primary">
                                                     Đã chọn
                                                 </p>
                                             )}
@@ -325,7 +327,7 @@ export function StaffMoviePage() {
                 {/* PHẦN 3: SUẤT CHIẾU CỦA PHIM ĐƯỢC CHỌN */}
                 {selectedMovieGroup && (
                     <section className="mt-12">
-                        <h2 className="mb-5 text-xl font-bold">
+                        <h2 className="mb-5 text-xl font-semibold">
                             3. Chọn suất chiếu
                         </h2>
 
@@ -349,8 +351,9 @@ export function StaffMoviePage() {
                                     <button
                                         key={showtime.id}
                                         type="button"
+                                        aria-pressed={selectedShowtimeId === showtime.id}
                                         onClick={() => setSelectedShowtimeId(showtime.id)}
-                                        className={`rounded-xl border p-5 text-left transition ${
+                                        className={`min-h-24 rounded-xl border p-5 text-left transition-colors ${
                                             selectedShowtimeId === showtime.id
                                                 ? 'border-primary bg-primary-container/20 ring-2 ring-primary'
                                                 : 'border-outline-variant hover:border-primary'
@@ -386,7 +389,7 @@ export function StaffMoviePage() {
                         <button
                             type="button"
                             onClick={handleContinue}
-                            className="rounded-xl bg-primary px-7 py-3 font-bold text-on-primary transition hover:opacity-90"
+                            className="staff-christmas__button px-7 py-3"
                         >
                             Tiếp tục chọn ghế
                         </button>
@@ -394,7 +397,7 @@ export function StaffMoviePage() {
                 )}
                 {/* PHIM SẮP CHIẾU */}
                 <section className="mt-12">
-                    <h2 className="mb-5 text-xl font-bold">
+                    <h2 className="mb-5 text-xl font-semibold">
                         Phim sắp chiếu
                     </h2>
 
@@ -446,8 +449,8 @@ export function StaffMoviePage() {
                                             Khởi chiếu: {movie.releaseDate || 'Chưa cập nhật'}
                                         </p>
 
-                                        <span className="mt-3 inline-block rounded-full bg-primary-container px-3 py-1 text-xs font-bold">
-                            SẮP CHIẾU
+                                        <span className="mt-3 inline-block text-sm font-medium text-primary">
+                            Sắp chiếu
                         </span>
                                     </div>
                                 </div>

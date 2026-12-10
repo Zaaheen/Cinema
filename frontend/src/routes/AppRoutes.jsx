@@ -6,7 +6,6 @@ import { EmployeeDashboardPage } from '../pages/EmployeeDashboardPage'
 import { StaffMoviePage } from '../pages/staff/StaffMoviePage'
 import StaffSeatsPage from '../pages/staff/StaffSeatsPage'
 import StaffSalesReportPage from '../pages/staff/StaffSalesReportPage'
-import TicketCheckInPage from '../pages/staff/TicketCheckInPage'
 import HomePage from '../pages/HomePage'
 import LoginPage from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -121,10 +120,6 @@ export function AppRoutes() {
                         />
 
                         <Route
-                            path="employee/ticket-checkin"
-                            element={<TicketCheckInPage />}
-                        />
-                        <Route
                             path="employee/sales-reports"
                             element={<StaffSalesReportPage />}
                         />
@@ -147,11 +142,6 @@ export function AppRoutes() {
                     <Route path="rooms" element={<AdminRoomsPage />} />
                     <Route path="combos" element={<AdminCombosPage />} />
                     <Route path="refunds" element={<AdminRefundsPage />} />
-
-                    <Route
-                        path="ticket-checkin"
-                        element={<TicketCheckInPage />}
-                    />
                 </Route>
             </Route>
 

@@ -548,7 +548,7 @@ export default function StaffSeatsPage() {
             className="page-container staff-christmas"
             style={{ paddingBottom: 40 }}
         >
-            <h1>Bán vé tại quầy - Chọn ghế</h1>
+            <h1 className="staff-christmas__title">Bán vé tại quầy</h1>
 
             <section style={{ marginBottom: 20 }}>
                 <h2>{seatMap.showtime.movieTitle}</h2>
