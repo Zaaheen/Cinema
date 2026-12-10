@@ -1,0 +1,73 @@
+package com.cinema.controller;
+
+import com.cinema.common.ApiResponse;
+import com.cinema.common.PageResponse;
+import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
+import com.cinema.dto.admin.staff.AdminStaffResponse;
+import com.cinema.dto.admin.staff.AdminStaffUpdateRequest;
+import com.cinema.entity.UserStatus;
+import com.cinema.service.AdminStaffService;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Validated
+@RestController
+@RequestMapping("/api/v1/admin/staff")
+public class AdminStaffController {
+
+    private final AdminStaffService adminStaffService;
+
+    public AdminStaffController(AdminStaffService adminStaffService) {
+        this.adminStaffService = adminStaffService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Tìm kiếm và phân trang nhân viên")
+    public ApiResponse<PageResponse<AdminStaffResponse>> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) UserStatus status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ApiResponse.ok(adminStaffService.list(q, status, page, size));
+    }
+
+    @GetMapping("/{staffId}")
+    @Operation(summary = "Xem chi tiết nhân viên")
+    public ApiResponse<AdminStaffResponse> get(@PathVariable Long staffId) {
+        return ApiResponse.ok(adminStaffService.get(staffId));
+    }
+
+    @PostMapping
+    @Operation(summary = "Tạo tài khoản nhân viên")
+    public ResponseEntity<ApiResponse<AdminStaffResponse>> create(@Valid @RequestBody AdminStaffCreateRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(adminStaffService.create(request)));
+    }
+
+    @PutMapping("/{staffId}")
+    @Operation(summary = "Cập nhật hồ sơ hoặc trạng thái nhân viên")
+    public ApiResponse<AdminStaffResponse> update(@PathVariable Long staffId,
+            @Valid @RequestBody AdminStaffUpdateRequest request) {
+        return ApiResponse.ok(adminStaffService.update(staffId, request));
+    }
+
+    @DeleteMapping("/{staffId}")
+    @Operation(summary = "Khóa tài khoản nhân viên, giữ lại lịch sử")
+    public ApiResponse<Void> lock(@PathVariable Long staffId) {
+        adminStaffService.lock(staffId);
+        return ApiResponse.ok("Đã khóa tài khoản nhân viên");
+    }
+}

@@ -474,6 +474,38 @@ h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.025em; }
 @media (max-width: 48rem) { .admin-rooms__form--two, .admin-rooms__seat-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 30rem) { .admin-rooms__form--two, .admin-rooms__seat-form { grid-template-columns: 1fr; } }
 
+.admin-staff { display: grid; gap: 1.1rem; color: #f4e8ed; }
+.admin-staff__header h2 { margin: .25rem 0 .5rem; font-weight: 800; letter-spacing: -.03em; }
+.admin-staff__header p:not(.eyebrow), .admin-staff__section-heading p { margin: 0; color: #c7aeb8; }
+.admin-staff__columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18rem, .8fr); gap: 1rem; align-items: start; }
+.admin-staff__surface { min-width: 0; padding: 1.1rem; border: 1px solid var(--admin-border); border-radius: 1rem; background: var(--admin-panel); box-shadow: 0 1rem 2rem rgba(0,0,0,.18); }
+.admin-staff__section-heading h3 { margin: 0 0 .3rem; }
+.admin-staff__filters, .admin-staff__form { display: grid; gap: .75rem; margin-top: 1rem; }
+.admin-staff__filters { grid-template-columns: minmax(0, 1fr) minmax(9rem, .4fr); }
+.admin-staff label { display: grid; gap: .35rem; color: #d7bbc5; font-size: .85rem; font-weight: 700; }
+.admin-staff input, .admin-staff select { box-sizing: border-box; inline-size: 100%; min-block-size: 2.75rem; border: 1px solid #534149; border-radius: .6rem; background: #171114; color: #f4e8ed; font: inherit; padding: .6rem .7rem; }
+.admin-staff :is(input, select, button):focus-visible { outline: 3px solid #ffc640; outline-offset: 3px; }
+.admin-staff__table-wrap { overflow: auto; max-inline-size: 100%; max-block-size: 65dvh; margin-top: 1rem; }
+.admin-staff table { inline-size: 100%; min-inline-size: 39rem; border-collapse: collapse; text-align: left; }
+.admin-staff th, .admin-staff td { padding: .75rem .6rem; border-bottom: 1px solid #3c3035; vertical-align: middle; }
+.admin-staff thead { position: sticky; inset-block-start: 0; background: #2c2227; color: #f7c9dc; }
+.admin-staff tbody th small, .admin-staff td small { display: block; margin-top: .2rem; color: #c7aeb8; font-size: .8rem; font-weight: 500; }
+.admin-staff__badge { display: inline-flex; border-radius: 99px; padding: .3rem .55rem; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.admin-staff__badge--active { background: #285843; color: #c4f5d9; }.admin-staff__badge--locked { background: #4b343e; color: #f7c9dc; }
+.admin-staff__row-actions, .admin-staff__form-actions, .admin-staff__pagination div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.admin-staff button { min-block-size: 2.45rem; border: 1px solid #6d565f; border-radius: .55rem; background: #33272d; color: #f4e8ed; font: inherit; font-weight: 700; padding: .4rem .65rem; cursor: pointer; }
+.admin-staff__row-actions .admin-staff__danger { border-color: #cf516e; background: #7f263b; }
+.admin-staff__form-actions { margin-top: .25rem; }
+.admin-staff__form-actions button { min-block-size: 2.8rem; padding-inline: .85rem; }
+.admin-staff__notice, .admin-staff__error { margin: 0; border-radius: .65rem; padding: .75rem .9rem; }
+.admin-staff__notice { border-left: 3px solid #79c998; background: #203a2b; color: #d9f7e3; }
+.admin-staff__error { border: 1px solid #cf516e; background: #44232e; color: #ffcbc3; }
+.admin-staff__empty { padding-block: 1.5rem; text-align: center; color: #c7aeb8; }
+.admin-staff__pagination { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .9rem; color: #c7aeb8; }
+.admin-staff button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 64rem) { .admin-staff__columns { grid-template-columns: 1fr; } }
+@media (max-width: 48rem) { .admin-staff__filters { grid-template-columns: 1fr; }.admin-staff__pagination { align-items: stretch; flex-direction: column; }.admin-staff__pagination div button { flex: 1; } }
+
 /* Admin editors: keep each task in view and require a readable review before saving. */
 .admin-editor-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
 .admin-editor-nav__item { display: flex; align-items: center; gap: .75rem; min-inline-size: 0; min-block-size: 4.5rem; border: 1px solid var(--admin-border); border-radius: .75rem; background: var(--admin-panel); color: #d7cbd0; font: inherit; text-align: start; padding: .75rem 1rem; cursor: pointer; }

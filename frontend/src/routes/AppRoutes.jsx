@@ -26,6 +26,7 @@ import { AdminDashboardPage } from '../pages/AdminDashboardPage'
 import { AdminShowtimeCalendarPage } from '../pages/AdminShowtimeCalendarPage'
 import { AdminMovieListPage } from '../pages/AdminMovieListPage'
 import { AdminMovieFormPage } from '../pages/AdminMovieFormPage'
+import { AdminStaffPage } from '../pages/AdminStaffPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { RoleHomeRoute } from './RoleHomeRoute'
 
@@ -79,6 +80,7 @@ export function AppRoutes() {
           <Route path="promotions/:id/edit" element={<PromotionFormPage />} />
           <Route path="seat-prices" element={<SeatPriceAdminPage />} />
           <Route path="rooms" element={<AdminRoomsPage />} />
+          <Route path="staff" element={<AdminStaffPage />} />
           <Route path="combos" element={<AdminCombosPage />} />
           <Route path="refunds" element={<AdminRefundsPage />} />
         </Route>
