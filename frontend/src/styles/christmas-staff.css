@@ -1,0 +1,606 @@
+
+/* =========================================
+   1. MÀU SẮC CHỦ ĐẠO GIÁNG SINH
+   ========================================= */
+
+.employee-christmas {
+    --staff-accent: #b4475a;
+    --staff-accent-hover: #c45b6d;
+    --staff-panel: #211d1e;
+    --staff-border: rgba(255, 255, 255, 0.12);
+    --staff-text: #f3efed;
+    --staff-muted: #c2b9b8;
+}
+
+.staff-christmas {
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--staff-text);
+    position: relative;
+    isolation: isolate;
+
+    /* Nền được lấy từ EmployeeChristmasLayout */
+    background: transparent;
+}
+
+/* =========================================
+   2. GIAO DIỆN GIÁNG SINH CHUNG NHÂN VIÊN
+   ========================================= */
+
+.employee-christmas {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    color: #f3efed;
+
+    background-image:
+            linear-gradient(rgba(15, 12, 13, 0.66), rgba(15, 12, 13, 0.78)),
+            url('/images/christmas-cinema-bg.jpg');
+
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.employee-christmas__content {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+}
+
+/* Không để nền trang con che hình nền chung */
+.employee-christmas__content .page-container {
+    background: transparent !important;
+    position: relative;
+}
+
+/* =========================================
+   4. KHUNG NỘI DUNG NHÂN VIÊN
+   ========================================= */
+
+.staff-christmas__container {
+    width: min(1440px, calc(100% - 36px));
+    margin: 0 auto;
+    padding: 36px 0 64px;
+    position: relative;
+    z-index: 1;
+}
+
+.staff-christmas__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.staff-christmas__eyebrow {
+    color: #e4a0aa;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.staff-christmas__title {
+    margin: 7px 0;
+    color: var(--staff-text);
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 600;
+}
+
+.staff-christmas__subtitle {
+    color: var(--staff-muted);
+}
+
+/* =========================================
+   5. CÁC KHUNG PANEL
+   ========================================= */
+
+.staff-christmas__panel {
+    background: var(--staff-panel);
+    border: 1px solid var(--staff-border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 24px;
+}
+
+.staff-christmas__panel h2,
+.staff-christmas__panel h3 {
+    color: var(--staff-text);
+    font-weight: 600;
+}
+
+.staff-christmas :is(h1, h2, h3) {
+    font-weight: 600;
+}
+
+.staff-christmas .text-primary {
+    color: #e4a0aa;
+}
+
+.staff-christmas .border-primary {
+    border-color: var(--staff-accent);
+}
+
+.staff-christmas .ring-primary {
+    --tw-ring-color: #f0b6bf;
+}
+
+.staff-christmas .bg-primary {
+    background-color: var(--staff-accent);
+}
+
+/* =========================================
+   6. NÚT BẤM GIÁNG SINH
+   ========================================= */
+
+.staff-christmas__button {
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 18px;
+    background-color: var(--staff-accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.staff-christmas__button:hover:not(:disabled) {
+    background-color: var(--staff-accent-hover);
+}
+
+.staff-christmas__button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.staff-christmas__button--hold {
+    background-color: var(--staff-accent);
+    color: #fff;
+    margin-top: 12px;
+}
+
+.staff-christmas__button--cash {
+    background-color: var(--staff-accent);
+    color: #fff;
+}
+
+.staff-christmas__button--save,
+.staff-christmas__button--vnpay {
+    background-color: transparent;
+    border-color: rgba(243, 239, 237, 0.3);
+    color: var(--staff-text);
+}
+
+.employee-christmas button:focus-visible,
+.employee-christmas a:focus-visible,
+.employee-christmas input:focus-visible,
+.employee-christmas select:focus-visible {
+    outline: 3px solid #f0b6bf;
+    outline-offset: 2px;
+}
+
+/* =========================================
+   7. SƠ ĐỒ GHẾ
+   ========================================= */
+
+.leader-seat-map {
+    overflow-x: auto;
+    padding: 22px 12px;
+    border: 1px solid var(--staff-border);
+    border-radius: 16px;
+    background: rgba(22, 19, 20, 0.94);
+}
+
+.leader-seat-map__screen-wrap {
+    min-width: 620px;
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.leader-seat-map__screen {
+    width: min(520px, 75%);
+    margin: 0 auto 14px;
+    padding: 12px;
+    color: #dfc5c8;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-top: 3px solid var(--staff-accent);
+    border-radius: 50% 50% 8px 8px;
+    background: transparent;
+}
+
+.leader-seat-map__screen-wrap p {
+    color: var(--staff-muted);
+    font-size: 14px;
+}
+
+.leader-seat-map__rows {
+    min-width: 620px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-items: center;
+}
+
+.leader-seat-map__row {
+    display: grid;
+    grid-template-columns: 24px auto 24px;
+    align-items: center;
+    gap: 10px;
+}
+
+.leader-seat-map__row-label {
+    color: #e4a0aa;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.leader-seat-map__seat-list {
+    display: grid;
+    grid-template-columns: repeat(12, 44px);
+    gap: 8px;
+}
+
+.leader-seat {
+    width: 44px;
+    height: 44px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    color: #f6eeee;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+button.leader-seat {
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+button.leader-seat:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.48);
+}
+
+button.leader-seat:focus-visible {
+    outline: 3px solid #f0b6bf;
+    outline-offset: 2px;
+}
+
+.seat--available {
+    background: #393236;
+}
+
+.seat--selected {
+    background: #873342;
+    border: 2px solid #f0b6bf;
+}
+
+.seat--own-held {
+    background: #8e315e;
+}
+
+.seat--held {
+    background: #66533a;
+}
+
+.seat--sold {
+    background: #3a3032;
+    color: #d7c6c8;
+}
+
+.seat--unavailable {
+    background: #100e10;
+    color: #aaa0a1;
+}
+
+.seat--not-for-sale {
+    background: #242124;
+    color: #aaa0a1;
+}
+
+/* =========================================
+   8. CHÚ THÍCH TRẠNG THÁI GHẾ
+   ========================================= */
+
+.leader-seat-map__legend {
+    margin: 28px auto 0;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.leader-seat-map__legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #d8cecf;
+    font-size: 14px;
+}
+
+.leader-seat--sample {
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
+    border-radius: 2px;
+    border: 0;
+}
+
+/* =========================================
+   9. PHIM SẮP CHIẾU
+   ========================================= */
+
+.staff-coming-soon {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 16px;
+}
+
+.staff-coming-soon__card {
+    overflow: hidden;
+    border: 1px solid var(--staff-border);
+    border-radius: 14px;
+    background: rgba(33, 29, 30, 0.96);
+}
+
+.staff-coming-soon__poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    background: #282126;
+}
+
+.staff-coming-soon__details {
+    padding: 12px;
+}
+
+.staff-coming-soon__details h3 {
+    color: var(--staff-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.staff-coming-soon__details p {
+    margin-top: 6px;
+    color: var(--staff-muted);
+    font-size: 14px;
+}
+
+.staff-report__eyebrow {
+    color: #e4a0aa;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.staff-report__muted {
+    color: var(--staff-muted);
+}
+
+.staff-report__card {
+    background: var(--staff-panel);
+    border: 1px solid var(--staff-border);
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.staff-report__card--table {
+    padding: 0;
+}
+
+.staff-report__label {
+    color: #ded6d5;
+}
+
+.staff-report__metric-label {
+    color: #d8cecf;
+    font-size: 14px;
+}
+
+.staff-report__metric-value {
+    margin-top: 12px;
+    color: var(--staff-text);
+    font-size: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.staff-report__metric-description {
+    margin-top: 8px;
+    color: var(--staff-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.staff-report__action {
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--staff-accent);
+    color: #fff;
+    font-weight: 600;
+    transition: background-color 160ms ease;
+}
+
+.staff-report__action:hover:not(:disabled) {
+    background: var(--staff-accent-hover);
+}
+
+.staff-report__table-wrap {
+    overflow-x: auto;
+}
+
+.staff-report__table {
+    min-width: 720px;
+}
+
+.staff-report__table thead {
+    background: rgba(255, 255, 255, 0.04);
+    color: #d8cecf;
+}
+
+.staff-report__table tbody tr {
+    border-top: 1px solid var(--staff-border);
+    transition: background-color 140ms ease;
+}
+
+.staff-report__table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.staff-report__table th,
+.staff-report__table td {
+    padding: 16px;
+}
+
+.staff-report__table th {
+    font-weight: 500;
+}
+
+.staff-report__table .staff-report__numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.staff-report__booking-code {
+    color: #e4a0aa;
+    font-variant-numeric: tabular-nums;
+}
+
+.staff-checkin {
+    min-height: 80vh;
+    padding: 32px 16px;
+}
+
+.staff-checkin__container {
+    max-width: 650px;
+    margin: 0 auto;
+}
+
+.staff-checkin__heading {
+    margin-top: 8px;
+    color: var(--staff-text);
+    font-size: clamp(28px, 4vw, 36px);
+    font-weight: 600;
+}
+
+.staff-checkin__description {
+    margin-top: 8px;
+    margin-bottom: 24px;
+    color: var(--staff-muted);
+    line-height: 1.5;
+}
+
+.staff-checkin__scanner,
+.staff-checkin__message,
+.staff-checkin__result {
+    border: 1px solid var(--staff-border);
+    border-radius: 16px;
+    background: var(--staff-panel);
+    padding: 20px;
+}
+
+.staff-checkin__scanner {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+#ticket-qr-reader {
+    border: 0 !important;
+    color: var(--staff-text);
+}
+
+#ticket-qr-reader video {
+    border-radius: 10px;
+}
+
+.staff-checkin__message,
+.staff-checkin__result {
+    margin-top: 24px;
+}
+
+.staff-checkin__result--success {
+    border-color: rgba(107, 185, 137, 0.45);
+}
+
+.staff-checkin__result--success h2 {
+    color: #9bd0aa;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.staff-checkin__result--error {
+    border-color: rgba(220, 116, 128, 0.5);
+}
+
+.staff-checkin__result--error h3 {
+    color: #f0a6ad;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.staff-checkin__result p {
+    margin-top: 12px;
+    color: var(--staff-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.staff-checkin__result .staff-christmas__button {
+    margin-top: 20px;
+}
+
+.employee-christmas input:not([type="checkbox"]),
+.employee-christmas select {
+    min-height: 44px;
+    border-color: rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    color-scheme: dark;
+}
+
+.employee-christmas input::placeholder {
+    color: #aaa0a1;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .employee-christmas *,
+    .employee-christmas *::before,
+    .employee-christmas *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =========================================
+   10. RESPONSIVE
+   ========================================= */
+
+@media (max-width: 640px) {
+    .staff-christmas__container {
+        width: min(100% - 20px, 1440px);
+    }
+
+    .staff-christmas__panel {
+        padding: 14px;
+    }
+
+    .leader-seat-map {
+        padding: 16px 8px;
+    }
+
+    .employee-christmas {
+        background-attachment: scroll;
+    }
+}

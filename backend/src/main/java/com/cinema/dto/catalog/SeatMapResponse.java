@@ -1,7 +1,8 @@
+
 package com.cinema.dto.catalog;
 
-import java.time.Instant;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 public record SeatMapResponse(
@@ -10,6 +11,7 @@ public record SeatMapResponse(
         boolean salesOpen,
         List<SeatMapSeatResponse> seats
 ) {
+
     public record ShowtimeSeatMapResponse(
             Long id,
             String movieTitle,
