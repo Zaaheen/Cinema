@@ -1,0 +1,78 @@
+package com.cinema.service.impl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
+import com.cinema.entity.Role;
+import com.cinema.entity.User;
+import com.cinema.entity.UserStatus;
+import com.cinema.exception.BusinessException;
+import com.cinema.repository.RefreshTokenRepository;
+import com.cinema.repository.RoleRepository;
+import com.cinema.repository.UserRepository;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+class AdminStaffServiceImplTests {
+
+    private final UserRepository users = mock(UserRepository.class);
+    private final RoleRepository roles = mock(RoleRepository.class);
+    private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final AdminStaffServiceImpl service = new AdminStaffServiceImpl(users, roles, refreshTokens, passwordEncoder);
+
+    @Test
+    void createAlwaysAssignsEmployeeRoleAndStoresEncodedPassword() {
+        Role employeeRole = new Role();
+        employeeRole.setCode("EMPLOYEE");
+        when(roles.findByCode("EMPLOYEE")).thenReturn(Optional.of(employeeRole));
+        when(passwordEncoder.encode("secret123")).thenReturn("bcrypt-hash");
+        when(users.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(8L);
+            return saved;
+        });
+
+        var response = service.create(new AdminStaffCreateRequest("cashier01", "secret123", "Cashier One", "", ""));
+
+        assertEquals(8L, response.id());
+        assertEquals("cashier01", response.username());
+        assertEquals("ACTIVE", response.status());
+        org.mockito.ArgumentCaptor<User> userCaptor = org.mockito.ArgumentCaptor.forClass(User.class);
+        verify(users).saveAndFlush(userCaptor.capture());
+        assertEquals("EMPLOYEE", userCaptor.getValue().getRole().getCode());
+        assertEquals("bcrypt-hash", userCaptor.getValue().getPasswordHash());
+        assertNull(userCaptor.getValue().getEmail());
+    }
+
+    @Test
+    void lockOnlyTargetsEmployeeAndRevokesItsRefreshTokens() {
+        User employee = new User();
+        employee.setId(9L);
+        employee.setStatus(UserStatus.ACTIVE);
+        when(users.findByIdAndRole_Code(9L, "EMPLOYEE")).thenReturn(Optional.of(employee));
+
+        service.lock(9L);
+
+        assertEquals(UserStatus.LOCKED, employee.getStatus());
+        verify(refreshTokens).revokeAllByUserId(9L);
+    }
+
+    @Test
+    void nonEmployeeCannotBeReadOrModifiedThroughStaffEndpoints() {
+        when(users.findByIdAndRole_Code(10L, "EMPLOYEE")).thenReturn(Optional.empty());
+
+        BusinessException error = assertThrows(BusinessException.class, () -> service.get(10L));
+
+        assertEquals("STAFF_NOT_FOUND", error.getMessage());
+        verify(refreshTokens, never()).revokeAllByUserId(10L);
+    }
+}
