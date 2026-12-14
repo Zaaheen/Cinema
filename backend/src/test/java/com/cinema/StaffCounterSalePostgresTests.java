@@ -1,6 +1,7 @@
 package com.cinema;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -449,6 +450,27 @@ class StaffCounterSalePostgresTests {
                 .andExpect(jsonPath("$.message").value("INVALID_REPORT_DATE_RANGE"));
     }
 
+    // Quầy không bán phim COMING_SOON; kênh ONLINE giữ nguyên hành vi.
+    @Test
+    void counterSaleRejectsComingSoonMovieWhileOnlineStaysAllowed() {
+        Fixture fixture = fixture("COMING_SOON");
+        User employee = employee();
+        Member member = member();
+
+        BusinessException rejected = assertThrows(BusinessException.class,
+                () -> bookingService.createCounterSale(employee.getUsername(),
+                        new CreateCounterSaleRequest(fixture.showtimeId(),
+                                List.of(fixture.seatId()), null)));
+        assertEquals(409, rejected.getStatus().value());
+        assertEquals("SHOWTIME_NOT_BOOKABLE", rejected.getMessage());
+        assertFalse(bookings.existsByShowtimeId(fixture.showtimeId()));
+
+        BookingResponse online = bookingService.create(member.getUser().getUsername(),
+                new CreateBookingRequest(fixture.showtimeId(), List.of(fixture.seatId())));
+        assertEquals("ONLINE", online.channel());
+        assertEquals("PENDING_PAYMENT", online.status());
+    }
+
     private String holdResult(String username, Fixture fixture,
             CountDownLatch ready, CountDownLatch start) throws Exception {
         ready.countDown();
@@ -499,12 +521,16 @@ class StaffCounterSalePostgresTests {
     }
 
     private Fixture fixture() {
+        return fixture("NOW_SHOWING");
+    }
+
+    private Fixture fixture(String movieStatus) {
         String key = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         Movie movie = new Movie();
         movie.setTitle("Counter " + key);
         movie.setVersion("2D-" + key);
         movie.setDurationMinutes(120);
-        movie.setStatus("NOW_SHOWING");
+        movie.setStatus(movieStatus);
         movie = movies.saveAndFlush(movie);
         Room room = new Room();
         room.setName("CT-" + key);

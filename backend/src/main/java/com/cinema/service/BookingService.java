@@ -186,11 +186,21 @@ public class BookingService {
         Instant salesClose = showtime.getStartsAt()
                 .minus(Duration.ofMinutes(30));
 
+        String movieStatus = showtime.getMovie().getStatus();
+
+        // Kênh ONLINE giữ quy tắc công khai hiện hành
+        // (NOW_SHOWING hoặc COMING_SOON).
+        // Quầy chỉ bán phim đã khởi chiếu (NOW_SHOWING);
+        // phim COMING_SOON không được bán vé tại quầy.
+        boolean movieSellable = Set.of("NOW_SHOWING", "COMING_SOON")
+                .contains(movieStatus)
+                && (!"COUNTER".equals(channel)
+                || "NOW_SHOWING".equals(movieStatus));
+
         // Kiểm tra điều kiện được phép bán vé.
         if (!"SCHEDULED".equals(showtime.getStatus())
                 || !"ACTIVE".equals(showtime.getRoom().getStatus())
-                || !Set.of("NOW_SHOWING", "COMING_SOON")
-                .contains(showtime.getMovie().getStatus())
+                || !movieSellable
                 || !now.isBefore(salesClose)) {
 
             throw BusinessException.conflict("SHOWTIME_NOT_BOOKABLE");
