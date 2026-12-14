@@ -1,0 +1,276 @@
+/* Check-in tại quầy: tra cứu đơn, xác nhận và in vé giấy. */
+
+.staff-checkin {
+    min-height: 80vh;
+    padding: 32px 16px 72px;
+}
+
+.staff-checkin__container {
+    width: min(1040px, 100%);
+    margin: 0 auto;
+}
+
+.staff-checkin__heading {
+    margin-top: 8px;
+    color: var(--staff-text);
+    font-size: clamp(28px, 4vw, 36px);
+    font-weight: 600;
+}
+
+.staff-checkin__description {
+    margin-top: 8px;
+    margin-bottom: 24px;
+    color: var(--staff-muted);
+    line-height: 1.55;
+}
+
+.checkin-card {
+    border: 1px solid var(--staff-border);
+    border-radius: 16px;
+    background: var(--staff-panel);
+    padding: 20px;
+}
+
+/* Trang này dùng layout rộng hơn biến thể scanner cũ trong christmas-staff.css. */
+.staff-checkin__scanner {
+    max-width: none;
+    margin: 0;
+}
+
+.checkin-card h2 {
+    margin: 0 0 14px;
+    color: var(--staff-text);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.checkin-form label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--staff-text);
+    font-weight: 600;
+}
+
+.checkin-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.checkin-form__row input {
+    flex: 1 1 280px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--staff-text);
+    font: inherit;
+    letter-spacing: 0.02em;
+}
+
+.checkin-form__row input:focus-visible {
+    outline: 2px solid #f0b6bf;
+    outline-offset: 2px;
+}
+
+.checkin-scan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    color: var(--staff-muted);
+    font-size: 14px;
+}
+
+.checkin-file-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.checkin-file-button:focus-within {
+    outline: 2px solid #f0b6bf;
+    outline-offset: 2px;
+}
+
+.checkin-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+}
+
+.checkin-hint {
+    margin-top: 12px;
+    color: var(--staff-muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.checkin-file-reader {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.checkin-scanner {
+    margin-top: 16px;
+    max-width: 420px;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.checkin-scanner:empty {
+    display: none;
+}
+
+#checkin-qr-reader video {
+    border-radius: 10px;
+}
+
+.checkin-message {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--staff-border);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.2);
+    color: var(--staff-muted);
+    line-height: 1.5;
+}
+
+.checkin-message strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--staff-text);
+}
+
+.checkin-message p {
+    margin: 0;
+}
+
+.checkin-message--error {
+    border-color: rgba(220, 116, 128, 0.5);
+}
+
+.checkin-message--error strong {
+    color: #f0a6ad;
+}
+
+.checkin-message--warning {
+    border-color: rgba(214, 179, 106, 0.45);
+    color: #f0d8a6;
+}
+
+.checkin-result {
+    margin-top: 22px;
+}
+
+.checkin-result__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.checkin-result__eyebrow {
+    margin: 0 0 4px;
+    color: #e4a0aa;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.checkin-result__head h2 {
+    margin: 0;
+    color: var(--staff-text);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.checkin-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--staff-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.checkin-badge--paid {
+    background: rgba(107, 185, 137, 0.2);
+    color: #9bd0aa;
+}
+
+.checkin-badge--cancelled,
+.checkin-badge--expired {
+    background: rgba(220, 116, 128, 0.18);
+    color: #f0a6ad;
+}
+
+.checkin-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px 20px;
+    margin: 18px 0;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.checkin-details div {
+    min-width: 0;
+}
+
+.checkin-details dt {
+    color: var(--staff-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.checkin-details dd {
+    margin: 4px 0 0;
+    color: var(--staff-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.checkin-success {
+    margin: 18px 0 0;
+    color: #9bd0aa;
+    font-weight: 600;
+}
+
+.checkin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+@media (max-width: 640px) {
+    .staff-checkin {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .checkin-form__row {
+        flex-direction: column;
+    }
+
+    .checkin-form__row input,
+    .checkin-form__row button {
+        width: 100%;
+    }
+}

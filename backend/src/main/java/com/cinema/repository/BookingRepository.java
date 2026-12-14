@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsByShowtimeId(Long showtimeId);
 
+    Optional<Booking> findByBookingCodeIgnoreCase(String bookingCode);
+
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> findByIdForUpdate(@Param("id") Long id);

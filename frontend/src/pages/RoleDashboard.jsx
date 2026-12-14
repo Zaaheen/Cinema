@@ -30,6 +30,11 @@ const DASHBOARDS = {
         '/employee/ticket-sales',
       ],
       [
+        'Check-in & in vé',
+        'Quét mã đơn của khách đặt online và in vé giấy có mã QR riêng.',
+        '/employee/check-in',
+      ],
+      [
         'Danh sách phim',
         'Xem catalog công khai và hỗ trợ khách lựa chọn phim.',
         '/movies',
