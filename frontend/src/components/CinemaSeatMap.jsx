@@ -24,7 +24,7 @@ export default function CinemaSeatMap({
     ).sort(([a], [b]) => a.localeCompare(b))
 
     return (
-        <section className="leader-seat-map">
+        <section className="leader-seat-map" role="group" aria-label="Sơ đồ chọn ghế">
             <div className="leader-seat-map__screen-wrap">
                 <div className="leader-seat-map__screen">
                     MÀN HÌNH CHIẾU / SCREEN
@@ -42,6 +42,7 @@ export default function CinemaSeatMap({
                         <div
                             className="leader-seat-map__row"
                             key={rowLabel}
+                            role="group"
                             aria-label={`Hàng ${rowLabel}`}
                         >
                             <span className="leader-seat-map__row-label">
@@ -77,6 +78,7 @@ export default function CinemaSeatMap({
                                         <span
                                             key={seat.id}
                                             className={`leader-seat ${status.className}`}
+                                            role="img"
                                             title={`${rowLabel}${seat.seatNumber} - ${status.label}`}
                                             aria-label={`Ghế ${rowLabel}${seat.seatNumber}, ${status.label}`}
                                         >

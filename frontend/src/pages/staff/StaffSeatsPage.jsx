@@ -1,5 +1,7 @@
 import CinemaSeatMap from '../../components/CinemaSeatMap'
+import { PrintableTickets } from '../../components/PrintableTickets'
 import '../../styles/christmas-staff.css'
+import '../../styles/staff-sale.css'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode'
@@ -21,15 +23,6 @@ const currency = new Intl.NumberFormat('vi-VN', {
     style: 'currency',
     currency: 'VND',
 })
-
-const availabilityLabels = {
-    AVAILABLE: 'Còn trống',
-    HELD: 'Đang được giữ',
-    SOLD: 'Đã bán',
-    UNAVAILABLE: 'Không khả dụng',
-    NOT_FOR_SALE: 'Chưa mở bán',
-    OWN_HELD: 'Đang được giữ',
-}
 
 function getErrorMessage(error) {
     return (
@@ -81,50 +74,25 @@ function TicketQr({ ticket }) {
     }, [ticket.ticketCode])
 
     return (
-        <div
-            style={{
-                border: '1px solid #d1d5db',
-                borderRadius: 12,
-                padding: 16,
-                textAlign: 'center',
-                background: '#fff',
-                width: '100%',
-                maxWidth: 280,
-            }}
-        >
-            <h4 style={{ marginTop: 0 }}>
-                Vé {ticket.seatLabel}
-            </h4>
+        <article className="sale-ticket" aria-label={'Vé ' + ticket.seatLabel}>
+            <h4>Ghế {ticket.seatLabel}</h4>
 
             {qrImage ? (
                 <img
                     src={qrImage}
-                    alt={`QR vé ${ticket.ticketCode}`}
-                    style={{
-                        display: 'block',
-                        width: 220,
-                        maxWidth: '100%',
-                        height: 'auto',
-                        margin: '0 auto',
-                    }}
+                    alt={'Mã QR vé ' + ticket.ticketCode}
                 />
             ) : (
-                <p>{qrError || 'Đang tạo mã QR...'}</p>
+                <p className="sale-ticket__status" role={qrError ? 'alert' : 'status'}>
+                    {qrError || 'Đang tạo mã QR...'}
+                </p>
             )}
 
-            <p style={{ fontWeight: 700, wordBreak: 'break-all' }}>
-                {ticket.ticketCode}
-            </p>
+            <p className="sale-ticket__code">{ticket.ticketCode}</p>
 
-            <p>
+            <p className="sale-ticket__status">
                 Trạng thái:{' '}
-                <strong
-                    style={{
-                        color: ticket.status === 'CHECKED_IN'
-                            ? '#16a34a'
-                            : '#2563eb',
-                    }}
-                >
+                <strong>
                     {ticket.status === 'CHECKED_IN'
                         ? 'Đã sử dụng'
                         : ticket.status === 'ISSUED'
@@ -132,7 +100,7 @@ function TicketQr({ ticket }) {
                             : ticket.status}
                 </strong>
             </p>
-        </div>
+        </article>
     )
 }
 
@@ -524,585 +492,524 @@ export default function StaffSeatsPage() {
         loadSeatMap()
     }
 
+    // Chờ QR của đủ số vé được tạo xong rồi mới mở hộp thoại in.
+    function handlePrintTickets() {
+        const expected = (booking?.tickets || [])
+            .filter((ticket) => ticket.status === 'ISSUED')
+            .length
+        let attempts = 0
+
+        function printWhenReady() {
+            const ready = document.querySelectorAll('.print-ticket-area img').length
+            if (ready >= expected || attempts >= 25) {
+                window.print()
+                return
+            }
+            attempts += 1
+            window.setTimeout(printWhenReady, 100)
+        }
+
+        printWhenReady()
+    }
+
+    const printableTicketCount = (booking?.tickets || [])
+        .filter((ticket) => ticket.status === 'ISSUED')
+        .length
+
     if (loading) {
         return (
-            <main className="page-container">
-                Đang tải sơ đồ ghế...
+            <main className="page-container staff-sale-page staff-sale-page--message">
+                <div className="sale-loading" role="status" aria-live="polite">
+                    <span className="sale-loading__dot" aria-hidden="true" />
+                    Đang tải sơ đồ ghế...
+                </div>
             </main>
         )
     }
 
     if (!seatMap) {
         return (
-            <main className="page-container">
-                <p>{error || 'Không tải được sơ đồ ghế.'}</p>
-                <button type="button" onClick={loadSeatMap}>
-                    Thử tải lại
-                </button>
+            <main className="page-container staff-sale-page staff-sale-page--message">
+                <section className="sale-card sale-empty-state" role="alert">
+                    <p className="sale-eyebrow">QUẦY VÉ</p>
+                    <h1>Chưa tải được sơ đồ ghế</h1>
+                    <p>{error || 'Vui lòng kiểm tra kết nối rồi thử lại.'}</p>
+                    <button type="button" className="sale-button sale-button--primary" onClick={loadSeatMap}>
+                        Thử tải lại
+                    </button>
+                </section>
             </main>
         )
     }
 
     return (
-        <main
-            className="page-container staff-christmas"
-            style={{ paddingBottom: 40 }}
-        >
-            <h1 className="staff-christmas__title">Bán vé tại quầy</h1>
-
-            <section style={{ marginBottom: 20 }}>
-                <h2>{seatMap.showtime.movieTitle}</h2>
-                <p>Phòng chiếu: {seatMap.showtime.roomName}</p>
-                <p>
-                    Suất chiếu:{' '}
-                    {new Date(seatMap.showtime.startsAt).toLocaleString(
-                        'vi-VN',
-                        { timeZone: 'Asia/Ho_Chi_Minh' }
-                    )}
-                </p>
-                <p>
-                    Trạng thái bán vé:{' '}
+        <main className="page-container staff-sale-page">
+            <header className="sale-page-heading">
+                <div>
+                    <p className="sale-eyebrow">QUẦY VÉ · BÁN TẠI CHỖ</p>
+                    <h1>Bán vé tại quầy</h1>
+                    <p className="sale-page-heading__subtitle">
+                        Chọn ghế, thêm ưu đãi cho khách và hoàn tất thanh toán.
+                    </p>
+                </div>
+                <span className={'sale-status sale-status--' + (seatMap.salesOpen ? 'open' : 'closed')} role="status">
+                    <span className="sale-status__dot" aria-hidden="true" />
                     {seatMap.salesOpen ? 'Đang mở bán' : 'Đã đóng bán'}
-                </p>
+                </span>
+            </header>
+
+            <section className="sale-showtime" aria-label="Thông tin suất chiếu">
+                <div className="sale-showtime__movie">
+                    <span className="sale-field-label">Phim</span>
+                    <h2>{seatMap.showtime.movieTitle}</h2>
+                </div>
+                <div className="sale-showtime__detail">
+                    <span className="sale-field-label">Suất chiếu</span>
+                    <strong>
+                        {new Date(seatMap.showtime.startsAt).toLocaleString(
+                            'vi-VN',
+                            { timeZone: 'Asia/Ho_Chi_Minh' }
+                        )}
+                    </strong>
+                </div>
+                <div className="sale-showtime__detail">
+                    <span className="sale-field-label">Phòng chiếu</span>
+                    <strong>{seatMap.showtime.roomName}</strong>
+                </div>
             </section>
 
             {error && (
-                <p
-                    role="alert"
-                    style={{
-                        color: '#dc2626',
-                        background: '#fef2f2',
-                        padding: 12,
-                        borderRadius: 8,
-                    }}
-                >
-                    {error}
-                </p>
+                <div className="sale-alert" role="alert">
+                    <span className="sale-alert__icon" aria-hidden="true">!</span>
+                    <p>{error}</p>
+                </div>
             )}
 
+            <div className="sale-layout">
+                <section className="sale-card sale-seat-card" aria-labelledby="seat-map-heading">
+                    <div className="sale-section-heading">
+                        <div>
+                            <p className="sale-step">BƯỚC 1</p>
+                            <h2 id="seat-map-heading">Chọn ghế</h2>
+                        </div>
+                        <span className="sale-count">
+                            {selectedSeatIds.length} ghế đã chọn
+                        </span>
+                    </div>
+                    <p className="sale-section-help">
+                        Chọn một hoặc nhiều ghế còn trống. Bạn có thể cuộn ngang trong sơ đồ nếu phòng có nhiều ghế.
+                    </p>
 
-            <section className="staff-christmas__panel">
-                <h3>Sơ đồ ghế phòng chiếu</h3>
+                    <CinemaSeatMap
+                        seats={seats}
+                        selectedSeatIds={selectedSeatIds}
+                        onToggleSeat={toggleSeat}
+                        disabled={!seatMap.salesOpen || Boolean(booking)}
+                    />
 
-                <p style={{ color: '#c8b9bb', marginBottom: 16 }}>
-                    Chọn ghế cho khách hàng tại quầy
-                </p>
-
-                <CinemaSeatMap
-                    seats={seats}
-                    selectedSeatIds={selectedSeatIds}
-                    onToggleSeat={toggleSeat}
-                    disabled={!seatMap.salesOpen || Boolean(booking)}
-                />
-            </section>
-
-            {!booking && (
-                <section
-                    style={{
-                        padding: 20,
-                        border: '1px solid #d1d5db',
-                        borderRadius: 12,
-                    }}
-                >
-                    <h3>Thông tin bán vé</h3>
-                    <div
-                        style={{
-                            padding: 16,
-                            marginBottom: 20,
-                            border: '1px solid #d6b36a',
-                            borderRadius: 12,
-                        }}
-                    >
-                        <h4>Tìm hội viên</h4>
-
-                        <p>
-                            Nhập số điện thoại, email hoặc mã hội viên để tra cứu.
+                    {!seatMap.salesOpen && (
+                        <p className="sale-inline-note">
+                            Suất chiếu hiện đã đóng bán nên không thể giữ thêm ghế.
                         </p>
+                    )}
+                </section>
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: 8,
-                                marginTop: 10,
-                            }}
-                        >
-                            <input
-                                type="text"
-                                value={memberKeyword}
-                                onChange={(event) => setMemberKeyword(event.target.value)}
-                                placeholder="Nhập thông tin hội viên"
-                                style={{
-                                    padding: 10,
-                                    minWidth: 240,
-                                    flex: 1,
-                                }}
-                            />
+                <aside className="sale-card sale-order-card" aria-labelledby="sale-order-heading">
+                    {!booking ? (
+                        <>
+                            <div className="sale-section-heading sale-section-heading--compact">
+                                <div>
+                                    <p className="sale-step">BƯỚC 2</p>
+                                    <h2 id="sale-order-heading">Thông tin khách</h2>
+                                </div>
+                            </div>
+                            <p className="sale-section-help">
+                                Tra cứu hội viên để áp dụng điểm tích lũy, hoặc nhập thông tin liên hệ của khách.
+                            </p>
+
+                            <form className="sale-form-block" onSubmit={(event) => { event.preventDefault(); handleLookupMember() }}>
+                                <label className="sale-label" htmlFor="memberKeyword">
+                                    Tìm hội viên
+                                </label>
+                                <p className="sale-field-hint" id="member-search-hint">
+                                    Số điện thoại, email hoặc mã hội viên
+                                </p>
+                                <div className="sale-input-row">
+                                    <input
+                                        id="memberKeyword"
+                                        type="text"
+                                        value={memberKeyword}
+                                        onChange={(event) => setMemberKeyword(event.target.value)}
+                                        placeholder="Nhập thông tin hội viên"
+                                        aria-describedby={memberError ? 'member-search-hint member-search-error' : 'member-search-hint'}
+                                    />
+                                    <button
+                                        type="submit"
+                                        className="sale-button sale-button--secondary"
+                                        disabled={lookingUpMember}
+                                    >
+                                        {lookingUpMember ? 'Đang tìm...' : 'Tra cứu'}
+                                    </button>
+                                </div>
+                                {memberError && (
+                                    <p className="sale-field-error" id="member-search-error" role="alert">
+                                        {memberError}
+                                    </p>
+                                )}
+                            </form>
+
+                            {member && (
+                                <div className="sale-member-card" role="status">
+                                    <div className="sale-member-card__top">
+                                        <div>
+                                            <span className="sale-field-label">Hội viên</span>
+                                            <strong>{member.fullName}</strong>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="sale-text-button"
+                                            onClick={() => {
+                                                setMember(null)
+                                                setMemberKeyword('')
+                                                setMemberError('')
+                                                setCustomerContact('')
+                                                setPointsUsed(0)
+                                            }}
+                                        >
+                                            Bỏ chọn
+                                        </button>
+                                    </div>
+                                    <div className="sale-member-card__details">
+                                        <span>Mã {member.memberCode}</span>
+                                        <span>{Number(member.availablePoints || 0).toLocaleString('vi-VN')} điểm</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="sale-form-block">
+                                <label className="sale-label" htmlFor="customerContact">
+                                    Liên hệ khách hàng <span>(không bắt buộc)</span>
+                                </label>
+                                <input
+                                    id="customerContact"
+                                    type="text"
+                                    value={customerContact}
+                                    onChange={(event) => setCustomerContact(event.target.value)}
+                                    placeholder="Số điện thoại hoặc email"
+                                />
+                            </div>
+
+                            <div className="sale-order-summary">
+                                <div className="sale-order-summary__top">
+                                    <h3>Tóm tắt đơn</h3>
+                                    <span>{selectedSeatIds.length} ghế</span>
+                                </div>
+                                {selectedSeats.length > 0 ? (
+                                    <ul className="sale-seat-chips" aria-label="Ghế đã chọn">
+                                        {selectedSeats.map((seat) => (
+                                            <li key={seat.id}>
+                                                {seat.label || (seat.rowLabel + seat.seatNumber)}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="sale-empty-hint">Chọn ghế trên sơ đồ để bắt đầu.</p>
+                                )}
+                                <div className="sale-total">
+                                    <span>Tiền vé tạm tính</span>
+                                    <strong>{currency.format(estimatedTotal)}</strong>
+                                </div>
+                            </div>
 
                             <button
                                 type="button"
-                                disabled={lookingUpMember}
-                                onClick={handleLookupMember}
+                                className="sale-button sale-button--primary sale-button--full"
+                                disabled={submitting || selectedSeatIds.length === 0 || !seatMap.salesOpen}
+                                onClick={handleCreateHold}
                             >
-                                {lookingUpMember ? 'Đang tìm...' : 'Tìm hội viên'}
+                                {submitting ? 'Đang giữ ghế...' : 'Giữ ghế trong 5 phút'}
                             </button>
-                        </div>
-
-                        {memberError && (
-                            <p role="alert" style={{ color: '#dc2626', marginTop: 10 }}>
-                                {memberError}
+                            <p className="sale-button-hint">
+                                Ghế chỉ được giữ sau khi bạn tạo đơn.
                             </p>
-                        )}
-
-                        {member && (
-                            <div
-                                style={{
-                                    marginTop: 14,
-                                    padding: 14,
-                                    borderRadius: 8,
-                                    background: '#ecfdf5',
-                                    color: '#14532d',
-                                }}
-                            >
-                                <strong>Đã tìm thấy hội viên</strong>
-                                <p>Họ tên: {member.fullName}</p>
-                                <p>Mã hội viên: {member.memberCode}</p>
-                                <p>Số điện thoại: {member.phone || 'Chưa cập nhật'}</p>
-                                <p>
-                                    Điểm hiện có:{' '}
-                                    {Number(member.availablePoints || 0).toLocaleString('vi-VN')}
-                                </p>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setMember(null)
-                                        setMemberKeyword('')
-                                        setMemberError('')
-                                        setCustomerContact('')
-                                        setPointsUsed(0)
-                                    }}
-                                >
-                                    Bỏ chọn hội viên
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    <label htmlFor="customerContact">
-                        Số điện thoại hoặc email khách hàng (không bắt buộc)
-                    </label>
-
-                    <input
-                        id="customerContact"
-                        type="text"
-                        value={customerContact}
-                        onChange={(event) =>
-                            setCustomerContact(event.target.value)
-                        }
-                        placeholder="Nhập số điện thoại hoặc email"
-                        style={{
-                            display: 'block',
-                            width: '100%',
-                            maxWidth: 420,
-                            padding: 10,
-                            margin: '8px 0 16px',
-                        }}
-                    />
-
-                    <p>Số ghế đang chọn: {selectedSeatIds.length}</p>
-                    <p>
-                        Tiền vé tạm tính: {currency.format(estimatedTotal)}
-                    </p>
-
-                    <button
-                        type="button"
-                        className="staff-christmas__button staff-christmas__button--hold"
-                        disabled={
-                            submitting ||
-                            selectedSeatIds.length === 0 ||
-                            !seatMap.salesOpen
-                        }
-                        onClick={handleCreateHold}
-                    >
-                        {submitting
-                            ? 'Đang giữ ghế...'
-                            : 'Giữ ghế trong 5 phút'}
-                    </button>
-                </section>
-            )}
-
-            {booking && (
-                <section
-                    style={{
-                        padding: 20,
-                        border: '1px solid #d1d5db',
-                        borderRadius: 12,
-                        marginTop: 20,
-                    }}
-                >
-                    <h3>Thông tin đơn bán vé</h3>
-
-                    <p>Mã đơn: {booking.bookingCode}</p>
-                    <p>Trạng thái: {booking.status}</p>
-
-                    <p>
-                        Ghế:{' '}
-                        {booking.seats?.map((seat) => seat.label).join(', ')}
-                    </p>
-
-                    <p>
-                        Tổng tiền: {currency.format(booking.totalAmount || 0)}
-                    </p>
-
-                    {booking.status === 'PENDING_PAYMENT' && (
+                        </>
+                    ) : (
                         <>
-                            <div
-                                style={{
-                                    padding: 18,
-                                    marginBottom: 20,
-                                    border: '1px solid #d6b36a',
-                                    borderRadius: 12,
-                                }}
-                            >
-                                <h3>Combo bắp nước</h3>
+                            <div className="sale-section-heading sale-section-heading--compact">
+                                <div>
+                                    <p className="sale-step">ĐƠN ĐANG XỬ LÝ</p>
+                                    <h2 id="sale-order-heading">Chi tiết đơn</h2>
+                                </div>
+                                <span className={'sale-status sale-status--' + booking.status.toLowerCase()}>
+                                    {booking.status === 'PENDING_PAYMENT'
+                                        ? 'Chờ thanh toán'
+                                        : booking.status === 'PAID'
+                                            ? 'Đã thanh toán'
+                                            : booking.status === 'EXPIRED'
+                                                ? 'Hết hạn'
+                                                : booking.status === 'CANCELLED'
+                                                    ? 'Đã hủy'
+                                                    : booking.status}
+                                </span>
+                            </div>
 
-                                {combos.filter((combo) => combo.active).length === 0 && (
-                                    <p>Hiện chưa có combo đang hoạt động.</p>
-                                )}
+                            <div className="sale-order-summary">
+                                <div className="sale-booking-code">
+                                    <span className="sale-field-label">Mã đơn</span>
+                                    <strong>{booking.bookingCode}</strong>
+                                </div>
+                                <div className="sale-booking-seats">
+                                    <span className="sale-field-label">Ghế</span>
+                                    <strong>{booking.seats?.map((seat) => seat.label).join(', ') || '—'}</strong>
+                                </div>
+                                <div className="sale-total sale-total--large">
+                                    <span>Tổng thanh toán</span>
+                                    <strong>{currency.format(booking.totalAmount || 0)}</strong>
+                                </div>
+                            </div>
 
-                                {combos
-                                    .filter((combo) => combo.active)
-                                    .map((combo) => (
-                                        <div
-                                            key={combo.id}
-                                            style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'space-between',
-                                                gap: 12,
-                                                padding: '12px 0',
-                                                borderBottom: '1px solid #e5e7eb',
-                                            }}
-                                        >
-                                            <div>
-                                                <strong>{combo.name}</strong>
-                                                <p>{combo.description}</p>
-                                                <p>{currency.format(combo.price)}</p>
-                                            </div>
+                            {booking.status === 'PENDING_PAYMENT' && (
+                                <>
+                                    <div className={'sale-countdown' + (remainingSeconds <= 60 ? ' sale-countdown--urgent' : '')} role="timer" aria-live="off">
+                                        <span>Thời gian giữ ghế còn</span>
+                                        <strong>
+                                            {Math.floor(remainingSeconds / 60)}:
+                                            {String(remainingSeconds % 60).padStart(2, '0')}
+                                        </strong>
+                                    </div>
 
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                max="10"
-                                                value={comboQuantities[combo.id] || 0}
+                                    <section className="sale-form-section" aria-labelledby="checkout-options-heading">
+                                        <div>
+                                            <p className="sale-step">TÙY CHỌN</p>
+                                            <h3 id="checkout-options-heading">Combo & ưu đãi</h3>
+                                        </div>
+
+                                        <div className="sale-form-block">
+                                            <span className="sale-label">Combo bắp nước</span>
+                                            {combos.filter((combo) => combo.active).length === 0 ? (
+                                                <p className="sale-empty-hint">Hiện chưa có combo đang hoạt động.</p>
+                                            ) : (
+                                                <div className="sale-combo-list">
+                                                    {combos.filter((combo) => combo.active).map((combo) => (
+                                                        <div className="sale-combo" key={combo.id}>
+                                                            <div className="sale-combo__info">
+                                                                <strong>{combo.name}</strong>
+                                                                {combo.description && <span>{combo.description}</span>}
+                                                                <span>{currency.format(combo.price)}</span>
+                                                            </div>
+                                                            <label className="sale-quantity">
+                                                                <span className="sale-visually-hidden">{'Số lượng ' + combo.name}</span>
+                                                                <input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    max="10"
+                                                                    value={comboQuantities[combo.id] || 0}
+                                                                    onChange={(event) => {
+                                                                        const quantity = Math.min(
+                                                                            10,
+                                                                            Math.max(0, Number(event.target.value) || 0)
+                                                                        )
+                                                                        setComboQuantities((current) => ({
+                                                                            ...current,
+                                                                            [combo.id]: quantity,
+                                                                        }))
+                                                                        setCheckoutSaved(false)
+                                                                    }}
+                                                                />
+                                                            </label>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="sale-form-block">
+                                            <label className="sale-label" htmlFor="promotionId">Khuyến mãi</label>
+                                            <select
+                                                id="promotionId"
+                                                value={promotionId}
                                                 onChange={(event) => {
-                                                    const quantity = Math.min(
-                                                        10,
-                                                        Math.max(0, Number(event.target.value) || 0)
-                                                    )
-
-                                                    setComboQuantities((current) => ({
-                                                        ...current,
-                                                        [combo.id]: quantity,
-                                                    }))
-
+                                                    setPromotionId(event.target.value)
                                                     setCheckoutSaved(false)
                                                 }}
-                                                style={{
-                                                    width: 75,
-                                                    padding: 8,
-                                                    color: '#24151b',
-                                                    backgroundColor: '#ffffff',
-                                                    border: '1px solid #d6b36a',
-                                                    borderRadius: 6,
-                                                    fontSize: 15,
-                                                    fontWeight: 600,
+                                            >
+                                                <option value="">Không sử dụng khuyến mãi</option>
+                                                {promotions.map((promotion) => (
+                                                    <option key={promotion.id} value={promotion.id}>
+                                                        {promotion.title}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="sale-form-block">
+                                            <label className="sale-label" htmlFor="pointsUsed">
+                                                Điểm tích lũy <span>(chỉ dành cho hội viên)</span>
+                                            </label>
+                                            <p className="sale-field-hint">
+                                                Điểm hiện có: {Number(member?.availablePoints || 0).toLocaleString('vi-VN')}
+                                            </p>
+                                            <input
+                                                id="pointsUsed"
+                                                type="number"
+                                                min="0"
+                                                max={Number(member?.availablePoints || 0)}
+                                                disabled={!member}
+                                                value={pointsUsed}
+                                                onChange={(event) => {
+                                                    setPointsUsed(Math.max(0, Number(event.target.value) || 0))
+                                                    setCheckoutSaved(false)
                                                 }}
                                             />
+                                            {!member && (
+                                                <p className="sale-inline-note">
+                                                    Tra cứu hội viên trước khi sử dụng điểm.
+                                                </p>
+                                            )}
                                         </div>
-                                    ))}
 
-                                <h3 style={{ marginTop: 20 }}>Khuyến mãi</h3>
-
-                                <select
-                                    value={promotionId}
-                                    onChange={(event) => {
-                                        setPromotionId(event.target.value)
-                                        setCheckoutSaved(false)
-                                    }}
-                                    style={{
-                                        width: '100%',
-                                        maxWidth: 420,
-                                        padding: 10,
-                                        color: '#24151b',
-                                        backgroundColor: '#ffffff',
-                                        border: '1px solid #d6b36a',
-                                        borderRadius: 6,
-                                        fontSize: 14,
-                                    }}
-                                >
-                                    <option
-                                        value=""
-                                        style={{
-                                            color: '#24151b',
-                                            backgroundColor: '#ffffff',
-                                        }}
-                                    >
-                                        Không sử dụng khuyến mãi
-                                    </option>
-
-                                    {promotions.map((promotion) => (
-                                        <option
-                                            key={promotion.id}
-                                            value={promotion.id}
-                                            style={{
-                                                color: '#24151b',
-                                                backgroundColor: '#ffffff',
-                                            }}
+                                        <button
+                                            type="button"
+                                            className="sale-button sale-button--secondary sale-button--full"
+                                            disabled={checkoutLoading || remainingSeconds <= 0}
+                                            onClick={handleSaveCheckout}
                                         >
-                                            {promotion.title}
-                                        </option>
-                                    ))}
-                                </select>
+                                            {checkoutLoading ? 'Đang cập nhật...' : 'Lưu combo và ưu đãi'}
+                                        </button>
+                                        {checkoutSaved && (
+                                            <p className="sale-save-confirmation" role="status">
+                                                Thông tin đơn đã được cập nhật.
+                                            </p>
+                                        )}
+                                        {!checkoutSaved && (
+                                            <p className="sale-button-hint">
+                                                Lưu thay đổi trước khi chọn phương thức thanh toán.
+                                            </p>
+                                        )}
+                                    </section>
 
-                                <h3 style={{ marginTop: 20 }}>Sử dụng điểm hội viên</h3>
+                                    <section className="sale-payment" aria-labelledby="payment-heading">
+                                        <p className="sale-step">BƯỚC 3</p>
+                                        <h3 id="payment-heading">Thanh toán</h3>
+                                        <div className="sale-payment__actions">
+                                            <button
+                                                type="button"
+                                                className="sale-button sale-button--primary"
+                                                disabled={confirming || creatingVnpay || remainingSeconds <= 0 || !checkoutSaved}
+                                                onClick={handleConfirmCash}
+                                            >
+                                                {confirming ? 'Đang xác nhận...' : 'Tiền mặt'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="sale-button sale-button--secondary"
+                                                disabled={confirming || creatingVnpay || remainingSeconds <= 0 || !checkoutSaved}
+                                                onClick={handleCreateVnpayPayment}
+                                            >
+                                                {creatingVnpay ? 'Đang tạo...' : 'VNPAY'}
+                                            </button>
+                                        </div>
 
-                                <p>
-                                    Điểm hiện có: {Number(member?.availablePoints || 0).toLocaleString('vi-VN')}
-                                </p>
+                                        {!checkoutSaved && (
+                                            <p className="sale-button-hint">
+                                                Hoàn tất lưu đơn để bật thanh toán.
+                                            </p>
+                                        )}
 
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max={Number(member?.availablePoints || 0)}
-                                    disabled={!member}
-                                    value={pointsUsed}
-                                    onChange={(event) => {
-                                        setPointsUsed(Math.max(0, Number(event.target.value) || 0))
-                                        setCheckoutSaved(false)
-                                    }}
-                                    style={{
-                                        width: 180,
-                                        padding: 10,
-                                        color: '#24151b',
-                                        backgroundColor: '#ffffff',
-                                        border: '1px solid #d6b36a',
-                                        borderRadius: 6,
-                                        fontSize: 15,
-                                        fontWeight: 600,
-                                    }}
-                                />
+                                        {paymentUrl && (
+                                            <div className="sale-payment-link">
+                                                <strong>Đã tạo yêu cầu VNPAY</strong>
+                                                <p>Mở trang thanh toán cho khách. Đơn sẽ tự kiểm tra trạng thái mỗi 5 giây.</p>
+                                                <a href={paymentUrl} target="_blank" rel="noopener noreferrer">
+                                                    Mở trang VNPAY
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    className="sale-text-button"
+                                                    disabled={checkingPayment}
+                                                    onClick={handleCheckPayment}
+                                                >
+                                                    {checkingPayment ? 'Đang kiểm tra...' : 'Kiểm tra trạng thái'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </section>
+                                </>
+                            )}
 
-                                {!member && (
-                                    <p style={{ color: '#a16207' }}>
-                                        Cần tìm hội viên trước khi sử dụng điểm.
-                                    </p>
-                                )}
-
-                                <div style={{ marginTop: 20 }}>
-                                    <button
-                                        type="button"
-                                        className="staff-christmas__button staff-christmas__button--save"
-                                        disabled={checkoutLoading || remainingSeconds <= 0}
-                                        onClick={handleSaveCheckout}
-                                        >
-                                        {checkoutLoading
-                                            ? 'Đang cập nhật...'
-                                            : 'Lưu combo, khuyến mãi và điểm'}
-                                    </button>
-
-                                    {checkoutSaved && (
-                                        <p style={{ color: '#16a34a', marginTop: 10 }}>
-                                            Đã cập nhật thông tin đơn hàng.
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                            <p>
-                                Thời gian giữ ghế còn lại:{' '}
-                                <strong>
-                                    {Math.floor(remainingSeconds / 60)}:
-                                    {String(remainingSeconds % 60).padStart(
-                                        2,
-                                        '0'
-                                    )}
-                                </strong>
-                            </p>
-
-                            <h3>Chọn phương thức thanh toán</h3>
-
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: 12,
-                                    marginTop: 16,
-                                }}
-                            >
-                                <button
-                                    type="button"
-                                    className="staff-christmas__button staff-christmas__button--cash"
-                                    disabled={
-                                        confirming ||
-                                        creatingVnpay ||
-                                        remainingSeconds <= 0 ||
-                                        !checkoutSaved
-                                    }
-                                    onClick={handleConfirmCash}
-                                >
-                                    {confirming
-                                        ? 'Đang xác nhận...'
-                                        : 'Thanh toán tiền mặt (CASH)'}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    className="staff-christmas__button staff-christmas__button--vnpay"
-                                    disabled={
-                                        confirming ||
-                                        creatingVnpay ||
-                                        remainingSeconds <= 0 ||
-                                        !checkoutSaved
-                                    }
-                                    onClick={handleCreateVnpayPayment}
-                                >
-                                    {creatingVnpay
-                                        ? 'Đang tạo thanh toán...'
-                                        : 'Thanh toán online (VNPAY)'}
-                                </button>
-                            </div>
-
-                            {paymentUrl && (
-                                <div
-                                    style={{
-                                        marginTop: 20,
-                                        padding: 16,
-                                        border: '1px solid #93c5fd',
-                                        borderRadius: 10,
-                                        background: '#eff6ff',
-                                    }}
-                                >
-                                    <h3>Đã tạo yêu cầu thanh toán VNPAY</h3>
-
+                            {booking.status === 'PAID' && (
+                                <section className="sale-result sale-result--success" aria-labelledby="payment-success-heading">
+                                    <p className="sale-result__icon" aria-hidden="true">✓</p>
+                                    <h3 id="payment-success-heading">Thanh toán thành công</h3>
                                     <p>
-                                        Mở trang VNPAY ở tab mới để khách
-                                        thực hiện thanh toán. Giữ tab bán vé
-                                        này để theo dõi kết quả.
+                                        Phương thức: {booking.paymentMethod === 'VNPAY'
+                                            ? 'VNPAY'
+                                            : booking.paymentMethod === 'CASH'
+                                                ? 'Tiền mặt'
+                                                : booking.paymentMethod || 'Đã thanh toán'}
+                                    </p>
+                                    <p className="sale-section-help">
+                                        Mỗi vé có một mã QR riêng. Khách xuất trình mã tại cửa kiểm soát.
                                     </p>
 
-                                    <a
-                                        href={paymentUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        style={{
-                                            display: 'inline-block',
-                                            padding: '12px 18px',
-                                            background: '#2563eb',
-                                            color: '#fff',
-                                            borderRadius: 8,
-                                            textDecoration: 'none',
-                                            fontWeight: 700,
-                                        }}
-                                    >
-                                        Mở trang thanh toán VNPAY
-                                    </a>
+                                    {booking.tickets?.length ? (
+                                        <>
+                                            <div className="sale-ticket-grid">
+                                                {booking.tickets.map((ticket) => (
+                                                    <TicketQr key={ticket.id} ticket={ticket} />
+                                                ))}
+                                            </div>
 
-                                    <p style={{ marginTop: 14 }}>
-                                        Trang này sẽ tự động kiểm tra trạng
-                                        thái đơn mỗi 5 giây.
-                                    </p>
+                                            <PrintableTickets
+                                                booking={booking}
+                                                tickets={booking.tickets}
+                                                screenHidden
+                                            />
 
-                                    <button
-                                        type="button"
-                                        disabled={checkingPayment}
-                                        onClick={handleCheckPayment}
-                                    >
-                                        {checkingPayment
-                                            ? 'Đang kiểm tra...'
-                                            : 'Kiểm tra trạng thái thanh toán'}
+                                            <div className="sale-result__actions">
+                                                <button
+                                                    type="button"
+                                                    className="sale-button sale-button--primary sale-button--full"
+                                                    disabled={printableTicketCount === 0}
+                                                    onClick={handlePrintTickets}
+                                                >
+                                                    In {printableTicketCount} vé
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="sale-button sale-button--secondary sale-button--full"
+                                                    onClick={handleNewSale}
+                                                >
+                                                    Bán đơn tiếp theo
+                                                </button>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p className="sale-field-error" role="alert">
+                                                Đơn đã thanh toán nhưng chưa nhận được danh sách vé. Vui lòng kiểm tra lại thông tin đơn.
+                                            </p>
+                                            <button type="button" className="sale-button sale-button--primary sale-button--full" onClick={handleNewSale}>
+                                                Bán đơn tiếp theo
+                                            </button>
+                                        </>
+                                    )}
+                                </section>
+                            )}
+
+                            {['CANCELLED', 'EXPIRED'].includes(booking.status) && (
+                                <section className="sale-result sale-result--error" role="status">
+                                    <h3>{booking.status === 'EXPIRED' ? 'Đơn đã hết hạn' : 'Đơn đã bị hủy'}</h3>
+                                    <p>Không thể tiếp tục thanh toán đơn này. Tạo đơn mới để bán vé.</p>
+                                    <button type="button" className="sale-button sale-button--primary sale-button--full" onClick={handleNewSale}>
+                                        Tạo đơn bán vé mới
                                     </button>
-                                </div>
+                                </section>
                             )}
                         </>
                     )}
-
-                    {booking.status === 'PAID' && (
-                        <div>
-                            <h3 style={{ color: '#16a34a' }}>
-                                Thanh toán thành công
-                            </h3>
-
-                            <p>
-                                Phương thức thanh toán:{' '}
-                                {booking.paymentMethod === 'VNPAY'
-                                    ? 'VNPAY'
-                                    : booking.paymentMethod === 'CASH'
-                                        ? 'Tiền mặt'
-                                        : booking.paymentMethod || 'Đã thanh toán'}
-                            </p>
-
-                            <h3>Vé đã phát hành - Mã QR</h3>
-
-                            <p>
-                                Mỗi vé có một mã QR riêng. Khách xuất trình
-                                mã QR này tại cửa kiểm soát.
-                            </p>
-
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: 16,
-                                    marginTop: 16,
-                                }}
-                            >
-                                {booking.tickets?.map((ticket) => (
-                                    <TicketQr
-                                        key={ticket.id}
-                                        ticket={ticket}
-                                    />
-                                ))}
-                            </div>
-
-                            {(!booking.tickets ||
-                                booking.tickets.length === 0) && (
-                                <p style={{ color: '#dc2626' }}>
-                                    Đơn đã thanh toán nhưng chưa nhận được
-                                    danh sách vé. Vui lòng kiểm tra lại thông
-                                    tin đơn.
-                                </p>
-                            )}
-
-                            <button
-                                type="button"
-                                onClick={handleNewSale}
-                                style={{ marginTop: 20 }}
-                            >
-                                Bán đơn tiếp theo
-                            </button>
-                        </div>
-                    )}
-
-                    {['CANCELLED', 'EXPIRED'].includes(booking.status) && (
-                        <div style={{ marginTop: 16 }}>
-                            <p style={{ color: '#dc2626' }}>
-                                Đơn hàng đã {booking.status === 'EXPIRED'
-                                ? 'hết hạn'
-                                : 'bị hủy'}.
-                                Không thể tiếp tục thanh toán đơn này.
-                            </p>
-
-                            <button
-                                type="button"
-                                onClick={handleNewSale}
-                            >
-                                Tạo đơn bán vé mới
-                            </button>
-                        </div>
-                    )}
-                </section>
-            )}
+                </aside>
+            </div>
         </main>
     )
 }

@@ -130,7 +130,13 @@ export function StaffMoviePage() {
 
                 if (!active) return
 
-                setDateMovies(result || [])
+                // Quầy chỉ bán phim đã khởi chiếu. Phim COMING_SOON
+                // chỉ nằm ở khối "Phim sắp chiếu", không bán vé.
+                setDateMovies(
+                    (result || []).filter(
+                        (item) => item.movie?.status === 'NOW_SHOWING'
+                    )
+                )
             } catch (error) {
                 if (!active) return
 
@@ -260,7 +266,7 @@ export function StaffMoviePage() {
 
                     {!loading && !error && dateMovies.length === 0 && (
                         <p className="rounded-xl bg-surface-container p-5 text-on-surface-variant">
-                            Không có phim nào có suất chiếu trong ngày này.
+                            Không có phim đang chiếu nào có suất chiếu trong ngày này.
                         </p>
                     )}
 
