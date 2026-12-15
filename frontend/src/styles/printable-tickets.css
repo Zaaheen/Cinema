@@ -1,0 +1,169 @@
+/* Bộ vé giấy in tại quầy — dùng chung cho check-in và bán vé. */
+
+.print-ticket-area {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+    width: min(1040px, 100%);
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+@media screen {
+    .print-ticket-area--screen-hidden {
+        display: none;
+    }
+}
+
+.print-ticket {
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 12px;
+    background: #ffffff;
+    color: #111111;
+    padding: 16px;
+}
+
+.print-ticket__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #d4d4d4;
+}
+
+.print-ticket__header strong {
+    font-size: 18px;
+    letter-spacing: 0.08em;
+}
+
+.print-ticket__header span {
+    font-size: 12px;
+    color: #555555;
+}
+
+.print-ticket__body {
+    display: grid;
+    grid-template-columns: 146px 1fr;
+    gap: 12px;
+    align-items: center;
+}
+
+.print-ticket__qr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 146px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 12px;
+    text-align: center;
+}
+
+.print-ticket__qr img {
+    display: block;
+    width: 140px;
+    height: 140px;
+}
+
+.print-ticket__meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    margin: 0;
+}
+
+.print-ticket__meta dt {
+    font-size: 10px;
+    color: #666666;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.print-ticket__meta dd {
+    margin: 1px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #111111;
+    overflow-wrap: anywhere;
+}
+
+.print-ticket__code {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+    .print-ticket-area {
+        padding: 0 12px;
+    }
+
+    .print-ticket__body {
+        grid-template-columns: 120px 1fr;
+    }
+
+    .print-ticket__qr {
+        min-height: 120px;
+    }
+
+    .print-ticket__qr img {
+        width: 116px;
+        height: 116px;
+    }
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 8mm;
+    }
+
+    /* Chỉ khi trang có bộ vé để in mới ẩn ứng dụng, tránh in trắng trang khác. */
+    body:has(.print-ticket-area) {
+        background: #ffffff !important;
+    }
+
+    body:has(.print-ticket-area) #root {
+        display: none !important;
+    }
+
+    body:has(.print-ticket-area) .print-ticket-area {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 5mm;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    .print-ticket {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        padding: 4mm;
+        border: 1px dashed #333333 !important;
+        border-radius: 0;
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .print-ticket * {
+        color: #000000 !important;
+        background: transparent !important;
+        border-color: #999999 !important;
+    }
+
+    .print-ticket__qr img {
+        width: 32mm !important;
+        height: 32mm !important;
+        background: #ffffff !important;
+    }
+
+    .print-ticket__header {
+        border-bottom-color: #999999 !important;
+    }
+
+    .print-ticket__meta dt {
+        color: #333333 !important;
+    }
+}

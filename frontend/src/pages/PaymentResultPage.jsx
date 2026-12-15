@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { TicketQr } from '../components/TicketQr'
+import { BookingQr } from '../components/BookingQr'
 import { fetchBooking, fetchBookingTickets, fetchPayment } from '../api/booking'
 import { getErrorMessage } from '../lib/errors'
 import { canRetryPayment, paymentViewState } from '../lib/paymentState'
@@ -91,7 +91,7 @@ export default function PaymentResultPage() {
         {booking ? <div className="payment-receipt__film"><p>Suất chiếu</p><h2>{booking.movieTitle}</h2>{booking.startsAt ? <span>{date.format(new Date(booking.startsAt))}</span> : null}<span>Ghế {booking.seats?.map((seat) => seat.label).join(', ')}</span></div> : null}
         <dl className="payment-receipt__details"><Info label="Mã giao dịch VNPAY" value={payment?.transactionNo} /><Info label="Thời gian thanh toán" value={payment?.paidAt ? date.format(new Date(payment.paidAt)) : null} /></dl>
       </div>
-      {(fulfilled || (additionalCharge && tickets.length > 0)) ? <div className="payment-receipt__tickets"><h2>Vé đã phát hành <span>{tickets.length}</span></h2><ul>{tickets.map((ticket) => <li className="payment-receipt__ticket-qr-item" key={ticket.id}><TicketQr ticket={ticket} /></li>)}</ul></div> : null}
+      {(fulfilled || (additionalCharge && tickets.length > 0)) ? <div className="payment-receipt__tickets"><h2>Mã nhận vé <span>{tickets.length} vé</span></h2>{booking ? <BookingQr booking={booking} ticketCount={tickets.length} /> : null}</div> : null}
     </section>
     <nav className="payment-result__actions" aria-label="Sau thanh toán">
       {(viewState === 'PENDING' || timedOut || error) ? <button type="button" onClick={refresh}>Kiểm tra lại trạng thái</button> : null}

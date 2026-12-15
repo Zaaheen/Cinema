@@ -207,6 +207,42 @@ class AuthAccountFlowTests {
         }
     }
 
+    @Test
+    void concurrentRegistrationWithSameIdentityReturnsOneCreatedAndOneConflict() throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String username = "signup" + suffix;
+        String email = username + "@example.test";
+        String phone = "0" + suffix.replaceAll("[a-f]", "0").substring(0, 9);
+        String body = """
+                {"username":"%s","password":"%s","fullName":"Concurrent Member","email":"%s","phone":"%s"}
+                """.formatted(username, INITIAL_PASSWORD, email, phone);
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<Integer> register = () -> {
+            ready.countDown();
+            start.await();
+            return mockMvc.perform(post("/api/v1/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andReturn().getResponse().getStatus();
+        };
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> first = executor.submit(register);
+            Future<Integer> second = executor.submit(register);
+            ready.await();
+            start.countDown();
+            List<Integer> statuses = List.of(first.get(), second.get());
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    1, statuses.stream().filter(code -> code == 201).count());
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    1, statuses.stream().filter(code -> code == 409).count());
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
     private String loginAndReadAccessToken(String username, String password) throws Exception {
         MockHttpServletResponse response = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

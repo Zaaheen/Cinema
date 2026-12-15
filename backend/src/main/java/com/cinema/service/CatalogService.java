@@ -4,6 +4,7 @@ import com.cinema.common.PageResponse;
 import com.cinema.dto.catalog.HomeResponse;
 import com.cinema.dto.catalog.MovieDetailResponse;
 import com.cinema.dto.catalog.MovieSummaryResponse;
+import com.cinema.dto.catalog.MovieShowtimesResponse;
 import com.cinema.dto.catalog.PromotionResponse;
 import com.cinema.dto.catalog.ShowtimeResponse;
 import com.cinema.dto.catalog.SeatMapResponse;
@@ -18,6 +19,7 @@ public interface CatalogService {
     PromotionResponse promotion(Long promotionId);
     List<TicketPriceResponse> ticketPrices(LocalDate effectiveOn);
     List<ShowtimeResponse> showtimes(Long movieId, LocalDate date);
+    List<MovieShowtimesResponse> showtimesByDate(LocalDate date);
     SeatMapResponse seatMap(Long showtimeId, String memberUsername);
     HomeResponse home();
 }

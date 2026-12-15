@@ -44,14 +44,22 @@ public class BookingCancellationService {
         this.points = points;
     }
 
+
     @Transactional
     public CancellationResponse cancelByMember(String username, Long bookingId) {
         Booking booking = locked(bookingId);
-        if (!booking.getMember().getUser().getUsername().equals(username)) {
+
+        if (!"ONLINE".equals(booking.getChannel())
+                || booking.getMember() == null
+                || booking.getMember().getUser() == null
+                || !booking.getMember().getUser().getUsername().equals(username)) {
+
             throw BusinessException.notFound("BOOKING_NOT_FOUND");
         }
+
         return cancel(booking, booking.getMember().getUser(), null);
     }
+
 
     @Transactional
     public CancellationResponse cancelByAdmin(String username, Long bookingId, String reason) {
@@ -60,15 +68,23 @@ public class BookingCancellationService {
         return cancel(booking, admin, reason.trim());
     }
 
+
     @Transactional(readOnly = true)
     public CancellationResponse getForMember(String username, Long bookingId) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> BusinessException.notFound("BOOKING_NOT_FOUND"));
-        if (!booking.getMember().getUser().getUsername().equals(username)) {
+
+        if (!"ONLINE".equals(booking.getChannel())
+                || booking.getMember() == null
+                || booking.getMember().getUser() == null
+                || !booking.getMember().getUser().getUsername().equals(username)) {
+
             throw BusinessException.notFound("BOOKING_NOT_FOUND");
         }
+
         return CancellationResponse.from(cancellation(bookingId), booking.getStatus());
     }
+
 
     @Transactional(readOnly = true)
     public List<CancellationResponse> pendingRefunds() {
@@ -94,7 +110,9 @@ public class BookingCancellationService {
             throw BusinessException.conflict("REFUND_AMOUNT_MISMATCH");
         }
         Payment payment = successfulPayment(bookingId);
-        points.reverseAfterRefund(booking);
+        if (booking.getMember() != null) {
+            points.reverseAfterRefund(booking);
+        }
         payment.setStatus("REFUNDED");
         booking.setStatus("REFUNDED");
         cancellation.setRefundStatus("CONFIRMED");
@@ -115,7 +133,12 @@ public class BookingCancellationService {
             throw BusinessException.conflict("BOOKING_NOT_CANCELLABLE");
         }
         boolean paid = "PAID".equals(booking.getStatus());
-        if (paid) points.lockMember(booking.getMember().getId());
+
+        boolean hasMember = booking.getMember() != null;
+
+        if (paid && hasMember) {
+            points.lockMember(booking.getMember().getId());
+        }
         if (payments.existsByBookingIdAndStatus(booking.getId(), "RECONCILIATION_REQUIRED")) {
             throw BusinessException.conflict("PAYMENT_RECONCILIATION_REQUIRED");
         }

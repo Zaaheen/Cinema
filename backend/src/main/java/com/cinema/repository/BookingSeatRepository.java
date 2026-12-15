@@ -1,3 +1,4 @@
+
 package com.cinema.repository;
 
 import com.cinema.entity.BookingSeat;
@@ -16,8 +17,8 @@ public interface BookingSeatRepository extends JpaRepository<BookingSeat, Long> 
     @Query("""
             select bs from BookingSeat bs
             join fetch bs.booking b
-            join fetch b.member m
-            join fetch m.user
+            left join fetch b.member m
+            left join fetch m.user
             where bs.showtime.id = :showtimeId
               and (
                     bs.status = 'CONFIRMED'

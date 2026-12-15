@@ -5,6 +5,7 @@ import com.cinema.common.PageResponse;
 import com.cinema.dto.catalog.MovieDetailResponse;
 import com.cinema.dto.catalog.HomeResponse;
 import com.cinema.dto.catalog.MovieSummaryResponse;
+import com.cinema.dto.catalog.MovieShowtimesResponse;
 import com.cinema.dto.catalog.PromotionResponse;
 import com.cinema.dto.catalog.TicketPriceResponse;
 import com.cinema.service.CatalogService;
@@ -91,4 +92,17 @@ public class CatalogController {
                 isMember ? jwt.getSubject() : null
         ));
     }
+
+    @GetMapping("/showtimes")
+    @Operation(summary = "Lấy danh sách phim và suất chiếu theo ngày")
+    public ApiResponse<List<MovieShowtimesResponse>> showtimesByDate(
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date
+    ) {
+        return ApiResponse.ok(
+                catalogService.showtimesByDate(date)
+        );
+    }
+
 }

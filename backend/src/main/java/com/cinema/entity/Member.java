@@ -56,9 +56,7 @@ public class Member {
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
-        if (createdAt == null) {
-            createdAt = now;
-        }
+        createdAt = now;
         updatedAt = now;
     }
 
