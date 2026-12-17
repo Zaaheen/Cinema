@@ -15,6 +15,7 @@ import com.cinema.entity.User;
 import com.cinema.entity.UserStatus;
 import com.cinema.exception.BusinessException;
 import com.cinema.repository.RefreshTokenRepository;
+import com.cinema.repository.MemberRepository;
 import com.cinema.repository.RoleRepository;
 import com.cinema.repository.UserRepository;
 import java.util.Optional;
@@ -26,8 +27,9 @@ class AdminStaffServiceImplTests {
     private final UserRepository users = mock(UserRepository.class);
     private final RoleRepository roles = mock(RoleRepository.class);
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+    private final MemberRepository members = mock(MemberRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final AdminStaffServiceImpl service = new AdminStaffServiceImpl(users, roles, refreshTokens, passwordEncoder);
+    private final AdminStaffServiceImpl service = new AdminStaffServiceImpl(users, roles, refreshTokens, members, passwordEncoder);
 
     @Test
     void createAlwaysAssignsEmployeeRoleAndStoresEncodedPassword() {
@@ -72,7 +74,27 @@ class AdminStaffServiceImplTests {
 
         BusinessException error = assertThrows(BusinessException.class, () -> service.get(10L));
 
-        assertEquals("STAFF_NOT_FOUND", error.getMessage());
+        assertEquals("Không tìm thấy nhân viên", error.getMessage());
         verify(refreshTokens, never()).revokeAllByUserId(10L);
+    }
+
+    @Test
+    void deleteRemovesEmployeeWithoutMemberProfile() {
+        User employee = new User();
+        when(users.findByIdAndRole_Code(12L, "EMPLOYEE")).thenReturn(Optional.of(employee));
+
+        service.delete(12L);
+
+        verify(users).delete(employee);
+        verify(users).flush();
+    }
+
+    @Test
+    void deletePreservesAccountWithMemberProfile() {
+        when(users.findByIdAndRole_Code(12L, "EMPLOYEE")).thenReturn(Optional.of(new User()));
+        when(members.existsByUserId(12L)).thenReturn(true);
+
+        assertThrows(BusinessException.class, () -> service.delete(12L));
+        verify(users, never()).delete(any(User.class));
     }
 }

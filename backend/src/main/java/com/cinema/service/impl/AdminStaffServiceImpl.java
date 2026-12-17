@@ -9,12 +9,15 @@ import com.cinema.entity.User;
 import com.cinema.entity.UserStatus;
 import com.cinema.exception.BusinessException;
 import com.cinema.repository.RefreshTokenRepository;
+import com.cinema.repository.MemberRepository;
 import com.cinema.repository.RoleRepository;
 import com.cinema.repository.UserRepository;
 import com.cinema.service.AdminStaffService;
+import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -30,13 +33,15 @@ public class AdminStaffServiceImpl implements AdminStaffService {
     private final UserRepository users;
     private final RoleRepository roles;
     private final RefreshTokenRepository refreshTokens;
+    private final MemberRepository members;
     private final PasswordEncoder passwordEncoder;
 
     public AdminStaffServiceImpl(UserRepository users, RoleRepository roles,
-            RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder) {
+            RefreshTokenRepository refreshTokens, MemberRepository members, PasswordEncoder passwordEncoder) {
         this.users = users;
         this.roles = roles;
         this.refreshTokens = refreshTokens;
+        this.members = members;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -47,9 +52,24 @@ public class AdminStaffServiceImpl implements AdminStaffService {
 
         String normalizedQuery = StringUtils.hasText(query) ? query.trim() : null;
 
-        var employees = users.searchEmployees(
-                normalizedQuery,
-                status,
+        Specification<User> specification = (root, criteriaQuery, builder) -> {
+            var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            predicates.add(builder.equal(root.get("role").get("code"), EMPLOYEE_ROLE));
+            if (status != null) {
+                predicates.add(builder.equal(root.get("status"), status));
+            }
+            if (normalizedQuery != null) {
+                String pattern = "%" + normalizedQuery.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(builder.or(
+                        builder.like(builder.lower(root.get("username")), pattern),
+                        builder.like(builder.lower(root.get("fullName")), pattern),
+                        builder.like(builder.lower(root.get("email")), pattern),
+                        builder.like(root.get("phone"), pattern)));
+            }
+            return builder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+        var employees = users.findAll(
+                specification,
                 PageRequest.of(
                         page,
                         size,
@@ -119,6 +139,21 @@ public class AdminStaffServiceImpl implements AdminStaffService {
         User user = employee(staffId);
         user.setStatus(UserStatus.LOCKED);
         refreshTokens.revokeAllByUserId(staffId);
+    }
+
+    @Override
+    public void delete(Long staffId) {
+        User user = employee(staffId);
+        if (members.existsByUserId(staffId)) {
+            throw BusinessException.conflict("Tài khoản có hồ sơ thành viên. Hãy khóa tài khoản để giữ dữ liệu.");
+        }
+        try {
+            // Refresh tokens are removed by the users foreign key's ON DELETE CASCADE.
+            users.delete(user);
+            users.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw BusinessException.conflict("Nhân viên đã có dữ liệu nghiệp vụ liên quan. Hãy khóa tài khoản để giữ lịch sử.");
+        }
     }
 
     private User employee(Long staffId) {

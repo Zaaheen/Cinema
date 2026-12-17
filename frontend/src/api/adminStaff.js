@@ -20,7 +20,7 @@ export async function updateAdminStaff(staffId, payload) {
   return data.data
 }
 
-export async function lockAdminStaff(staffId) {
+export async function deleteAdminStaff(staffId) {
   const { data } = await apiClient.delete(`/admin/staff/${staffId}`)
   return data.data
 }

@@ -12,4 +12,5 @@ public interface AdminStaffService {
     AdminStaffResponse create(AdminStaffCreateRequest request);
     AdminStaffResponse update(Long staffId, AdminStaffUpdateRequest request);
     void lock(Long staffId);
+    void delete(Long staffId);
 }

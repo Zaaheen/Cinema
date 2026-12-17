@@ -494,10 +494,12 @@ h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -0.025em; }
 .admin-staff__badge--active { background: #285843; color: #c4f5d9; }.admin-staff__badge--locked { background: #4b343e; color: #f7c9dc; }
 .admin-staff__row-actions, .admin-staff__form-actions, .admin-staff__pagination div { display: flex; flex-wrap: wrap; gap: .4rem; }
 .admin-staff button { min-block-size: 2.45rem; border: 1px solid #6d565f; border-radius: .55rem; background: #33272d; color: #f4e8ed; font: inherit; font-weight: 700; padding: .4rem .65rem; cursor: pointer; }
-.admin-staff__row-actions .admin-staff__danger { border-color: #cf516e; background: #7f263b; }
+.admin-staff .admin-staff__danger { border-color: #cf516e; background: #7f263b; color: #fff; }
 .admin-staff__form-actions { margin-top: .25rem; }
 .admin-staff__form-actions button { min-block-size: 2.8rem; padding-inline: .85rem; }
 .admin-staff__notice, .admin-staff__error { margin: 0; border-radius: .65rem; padding: .75rem .9rem; }
+.admin-staff__field-error { color: #ff8d9f; font-size: .8rem; font-weight: 600; }
+.admin-staff input[aria-invalid="true"] { border-color: #ff718b; }
 .admin-staff__notice { border-left: 3px solid #79c998; background: #203a2b; color: #d9f7e3; }
 .admin-staff__error { border: 1px solid #cf516e; background: #44232e; color: #ffcbc3; }
 .admin-staff__empty { padding-block: 1.5rem; text-align: center; color: #c7aeb8; }

@@ -65,9 +65,9 @@ public class AdminStaffController {
     }
 
     @DeleteMapping("/{staffId}")
-    @Operation(summary = "Khóa tài khoản nhân viên, giữ lại lịch sử")
-    public ApiResponse<Void> lock(@PathVariable Long staffId) {
-        adminStaffService.lock(staffId);
-        return ApiResponse.ok("Đã khóa tài khoản nhân viên");
+    @Operation(summary = "Xóa vĩnh viễn tài khoản nhân viên chưa có dữ liệu nghiệp vụ liên quan")
+    public ApiResponse<Void> delete(@PathVariable Long staffId) {
+        adminStaffService.delete(staffId);
+        return ApiResponse.ok("Đã xóa tài khoản nhân viên");
     }
 }
