@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createAdminStaff, deleteAdminStaff, getAdminStaff, getAdminStaffMember, updateAdminStaff } from '../api/adminStaff'
+import { changeAccountRole, deleteAdminStaff, getAccountRole, getAdminStaff, getAdminStaffMember, updateAdminStaff } from '../api/adminStaff'
 import { getErrorMessage } from '../lib/errors'
 
 const emptyForm = { username: '', password: '', fullName: '', email: '', phone: '', status: 'ACTIVE' }
@@ -18,8 +18,16 @@ export function AdminStaffPage() {
   const [nameError, setNameError] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [accountId, setAccountId] = useState('')
+  const [account, setAccount] = useState(null)
+  const [newRole, setNewRole] = useState('')
+  const [roleBusy, setRoleBusy] = useState(false)
   const requestKey = `${query.trim()}|${statusFilter}|${page}|${revision}`
   const loading = loadedRequestKey !== requestKey
+
+  useEffect(() => {
+    if (editingId) document.getElementById('admin-staff-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [editingId])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -39,7 +47,6 @@ export function AdminStaffPage() {
       setNameError('')
       setEditingId(id)
       setNotice('')
-      document.getElementById('admin-staff-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (cause) { setError(getErrorMessage(cause)) }
   }
 
@@ -50,6 +57,7 @@ export function AdminStaffPage() {
 
   async function submitForm(event) {
     event.preventDefault()
+    if (!editingId) return
     setError('')
     if (!form.fullName.trim()) {
       setNameError('Vui lòng nhập họ và tên nhân viên.')
@@ -61,9 +69,8 @@ export function AdminStaffPage() {
     setNotice('')
     const payload = { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), status: form.status }
     try {
-      if (editingId) await updateAdminStaff(editingId, payload)
-      else await createAdminStaff({ username: form.username.trim(), password: form.password, ...payload })
-      setNotice(editingId ? 'Đã cập nhật hồ sơ nhân viên.' : 'Đã tạo tài khoản nhân viên.')
+      await updateAdminStaff(editingId, payload)
+      setNotice('Đã cập nhật hồ sơ nhân viên.')
       resetForm()
       setRevision((value) => value + 1)
     } catch (cause) {
@@ -72,6 +79,35 @@ export function AdminStaffPage() {
       else setError(getErrorMessage(cause))
     }
     finally { setSaving(false) }
+  }
+
+  async function lookupAccount(event) {
+    event.preventDefault()
+    setAccount(null)
+    setNewRole('')
+    setError('')
+    setNotice('')
+    setRoleBusy(true)
+    try { setAccount(await getAccountRole(accountId.trim())) }
+    catch (cause) { setError(getErrorMessage(cause)) }
+    finally { setRoleBusy(false) }
+  }
+
+  async function confirmRole(event) {
+    event.preventDefault()
+    if (!account || !newRole || newRole === account.role) return
+    if (!window.confirm(`Chuyển ${account.username} từ ${account.role} sang ${newRole}? Người dùng cần đăng nhập lại.`)) return
+    setError('')
+    setNotice('')
+    setRoleBusy(true)
+    try {
+      const updated = await changeAccountRole(account.id, newRole)
+      setAccount(updated)
+      setNewRole('')
+      setNotice(`Đã chuyển vai trò của ${updated.username} sang ${updated.role}.`)
+      setRevision((value) => value + 1)
+    } catch (cause) { setError(getErrorMessage(cause)) }
+    finally { setRoleBusy(false) }
   }
 
   async function removeStaff(staff) {
@@ -131,7 +167,7 @@ export function AdminStaffPage() {
 
   return <section className="admin-staff" aria-labelledby="admin-staff-title">
     <header className="admin-staff__header">
-      <div><p className="eyebrow">TÀI KHOẢN VẬN HÀNH</p><h2 id="admin-staff-title">Quản lý nhân viên</h2><p>Tạo, cập nhật và khóa tài khoản nhân viên. Khóa tài khoản sẽ giữ lại dữ liệu lịch sử.</p></div>
+      <div><p className="eyebrow">TÀI KHOẢN VẬN HÀNH</p><h2 id="admin-staff-title">Quản lý nhân viên</h2><p>Tra cứu tài khoản đã đăng ký để chuyển vai trò và quản lý nhân viên hiện có.</p></div>
     </header>
 
     {notice ? <p className="admin-staff__notice" role="status">{notice}</p> : null}
@@ -159,11 +195,24 @@ export function AdminStaffPage() {
         {data?.totalPages > 1 ? <nav className="admin-staff__pagination" aria-label="Phân trang nhân viên"><span>Trang {data.page + 1} / {data.totalPages}</span><div><button type="button" disabled={page <= 0} onClick={() => setPage((value) => value - 1)}>Trước</button><button type="button" disabled={page >= data.totalPages - 1} onClick={() => setPage((value) => value + 1)}>Sau</button></div></nav> : null}
       </section>
 
-      <section id="admin-staff-form" className="admin-staff__surface" aria-labelledby="admin-staff-form-title">
+      <div>
+      <section className="admin-staff__surface" aria-labelledby="admin-role-title">
+        <div className="admin-staff__section-heading"><h3 id="admin-role-title">Chuyển vai trò tài khoản</h3><p>Nhập ID trong hồ sơ người dùng để tra cứu.</p></div>
+        <form className="admin-staff__form" onSubmit={lookupAccount}>
+          <label>ID tài khoản<input type="text" inputMode="numeric" pattern="[1-9][0-9]*" required value={accountId} disabled={roleBusy} onChange={(event) => { setAccountId(event.target.value); setAccount(null); setNewRole('') }} /></label>
+          <button className="price-admin__primary" type="submit" disabled={roleBusy}>Tra cứu</button>
+        </form>
+        {account ? <form className="admin-staff__form" onSubmit={confirmRole}>
+          <p>{account.fullName} · {account.username} · {account.status}</p>
+          <label>Vai trò hiện tại<input value={account.role} readOnly /></label>
+          <label>Vai trò mới<select required value={newRole} onChange={(event) => setNewRole(event.target.value)}><option value="">Chọn vai trò</option>{['MEMBER', 'EMPLOYEE', 'ADMIN'].filter((role) => role !== account.role).map((role) => <option key={role} value={role}>{role}</option>)}</select></label>
+          <button className="price-admin__primary" type="submit" disabled={roleBusy || !newRole || account.status !== 'ACTIVE'}>Xác nhận chuyển vai trò</button>
+        </form> : null}
+      </section>
+      {editingId ? <section id="admin-staff-form" className="admin-staff__surface" aria-labelledby="admin-staff-form-title">
         <div className="admin-staff__section-heading"><div><h3 id="admin-staff-form-title">{editingId ? 'Cập nhật nhân viên' : 'Thêm nhân viên'}</h3><p>{editingId ? `Tài khoản ${form.username}` : 'Tạo tài khoản với quyền EMPLOYEE.'}</p></div></div>
         <form className="admin-staff__form" onSubmit={submitForm}>
           <label>Tên đăng nhập<input name="username" autoComplete="username" required minLength={3} maxLength={50} pattern="[a-zA-Z0-9._-]+" value={form.username} onChange={changeForm} disabled={Boolean(editingId)} /></label>
-          {!editingId ? <label>Mật khẩu tạm thời<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={form.password} onChange={changeForm} /></label> : null}
           <label>Họ và tên<input id="admin-staff-full-name" name="fullName" autoComplete="name" required maxLength={100} value={form.fullName} onChange={changeForm} onInvalid={() => setNameError('Vui lòng nhập họ và tên nhân viên.')} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? 'admin-staff-name-error' : undefined} />{nameError ? <span id="admin-staff-name-error" className="admin-staff__field-error" role="alert">{nameError}</span> : null}</label>
           <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} value={form.email} onChange={changeForm} /></label>
           <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" pattern="(0[0-9]{9,10})?" value={form.phone} onChange={changeForm} /></label>
@@ -176,7 +225,8 @@ export function AdminStaffPage() {
             </> : null}
           </div>
         </form>
-      </section>
+      </section> : null}
+      </div>
     </div>
   </section>
 }

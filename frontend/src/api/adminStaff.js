@@ -24,3 +24,13 @@ export async function deleteAdminStaff(staffId) {
   const { data } = await apiClient.delete(`/admin/staff/${staffId}`)
   return data.data
 }
+
+export async function getAccountRole(userId) {
+  const { data } = await apiClient.get(`/admin/staff/accounts/${userId}/role`)
+  return data.data
+}
+
+export async function changeAccountRole(userId, role) {
+  const { data } = await apiClient.patch(`/admin/staff/accounts/${userId}/role`, { role })
+  return data.data
+}

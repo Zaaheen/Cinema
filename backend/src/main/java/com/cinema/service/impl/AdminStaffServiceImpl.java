@@ -2,9 +2,12 @@ package com.cinema.service.impl;
 
 import com.cinema.common.PageResponse;
 import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
+import com.cinema.dto.admin.staff.AdminAccountRoleRequest;
+import com.cinema.dto.admin.staff.AdminAccountRoleResponse;
 import com.cinema.dto.admin.staff.AdminStaffResponse;
 import com.cinema.dto.admin.staff.AdminStaffUpdateRequest;
 import com.cinema.entity.Role;
+import com.cinema.entity.Member;
 import com.cinema.entity.User;
 import com.cinema.entity.UserStatus;
 import com.cinema.exception.BusinessException;
@@ -154,6 +157,40 @@ public class AdminStaffServiceImpl implements AdminStaffService {
         } catch (DataIntegrityViolationException exception) {
             throw BusinessException.conflict("Nhân viên đã có dữ liệu nghiệp vụ liên quan. Hãy khóa tài khoản để giữ lịch sử.");
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminAccountRoleResponse getAccountRole(Long userId) {
+        return AdminAccountRoleResponse.from(users.findById(userId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy tài khoản")));
+    }
+
+    @Override
+    public AdminAccountRoleResponse changeRole(Long userId, AdminAccountRoleRequest request) {
+        User user = users.findByIdForUpdate(userId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy tài khoản"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw BusinessException.conflict("Tài khoản đã khóa. Hãy mở khóa trước khi đổi vai trò.");
+        }
+        if (!java.util.Set.of("MEMBER", "EMPLOYEE", "ADMIN").contains(request.role())) {
+            throw BusinessException.badRequest("Vai trò không hợp lệ");
+        }
+        if (user.getRole().getCode().equals(request.role())) {
+            throw BusinessException.conflict("Tài khoản đã có vai trò này");
+        }
+        Role role = roles.findByCode(request.role())
+                .orElseThrow(() -> new IllegalStateException("Chưa seed vai trò"));
+        if ("MEMBER".equals(request.role()) && !members.existsByUserId(userId)) {
+            Member member = new Member();
+            member.setUser(user);
+            member.setMemberCode(String.format("MB%08d", userId));
+            members.save(member);
+        }
+        user.setRole(role);
+        refreshTokens.revokeAllByUserId(userId);
+        users.flush();
+        return AdminAccountRoleResponse.from(user);
     }
 
     private User employee(Long staffId) {

@@ -1,6 +1,8 @@
 package com.cinema.service;
 
 import com.cinema.common.PageResponse;
+import com.cinema.dto.admin.staff.AdminAccountRoleResponse;
+import com.cinema.dto.admin.staff.AdminAccountRoleRequest;
 import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
 import com.cinema.dto.admin.staff.AdminStaffResponse;
 import com.cinema.dto.admin.staff.AdminStaffUpdateRequest;
@@ -13,4 +15,6 @@ public interface AdminStaffService {
     AdminStaffResponse update(Long staffId, AdminStaffUpdateRequest request);
     void lock(Long staffId);
     void delete(Long staffId);
+    AdminAccountRoleResponse getAccountRole(Long userId);
+    AdminAccountRoleResponse changeRole(Long userId, AdminAccountRoleRequest request);
 }

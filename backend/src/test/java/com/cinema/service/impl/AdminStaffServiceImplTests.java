@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
+import com.cinema.dto.admin.staff.AdminAccountRoleRequest;
 import com.cinema.entity.Role;
 import com.cinema.entity.User;
 import com.cinema.entity.UserStatus;
@@ -96,5 +97,27 @@ class AdminStaffServiceImplTests {
 
         assertThrows(BusinessException.class, () -> service.delete(12L));
         verify(users, never()).delete(any(User.class));
+    }
+
+    @Test
+    void changeRoleKeepsAccountAndRevokesRefreshTokens() {
+        User user = new User();
+        user.setId(15L);
+        user.setUsername("member15");
+        user.setStatus(UserStatus.ACTIVE);
+        Role member = new Role();
+        member.setCode("MEMBER");
+        user.setRole(member);
+        Role employee = new Role();
+        employee.setCode("EMPLOYEE");
+        when(users.findByIdForUpdate(15L)).thenReturn(Optional.of(user));
+        when(roles.findByCode("EMPLOYEE")).thenReturn(Optional.of(employee));
+
+        var result = service.changeRole(15L, new AdminAccountRoleRequest("EMPLOYEE"));
+
+        assertEquals("EMPLOYEE", result.role());
+        assertEquals(15L, result.id());
+        verify(refreshTokens).revokeAllByUserId(15L);
+        verify(members, never()).delete(any());
     }
 }

@@ -138,13 +138,13 @@ public class SecurityConfig {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(properties.getIssuer()), jwt -> {
                     List<String> roles = jwt.getClaimAsStringList("roles");
-                    if (roles == null || !roles.contains("EMPLOYEE")) {
-                        return OAuth2TokenValidatorResult.success();
+                    if (roles == null || roles.size() != 1) {
+                        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
                     }
                     Object uid = jwt.getClaim("uid");
                     if (uid instanceof Number number && users.findById(number.longValue())
                             .filter(user -> user.getStatus() == UserStatus.ACTIVE
-                                    && "EMPLOYEE".equals(user.getRole().getCode())
+                                    && roles.get(0).equals(user.getRole().getCode())
                                     && user.getUsername().equals(jwt.getSubject())).isPresent()) {
                         return OAuth2TokenValidatorResult.success();
                     }

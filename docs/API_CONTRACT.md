@@ -124,6 +124,9 @@ Role hiện hành là `ADMIN`, `EMPLOYEE`, `MEMBER` (V3 đổi mã seed `STAFF` 
 | POST | `/staff/sales` | EMPLOYEE hoặc ADMIN | Bán vé tại quầy |
 | GET/POST | `/admin/staff` | ADMIN | Tìm kiếm/phân trang và tạo tài khoản EMPLOYEE |
 | GET/PUT/DELETE | `/admin/staff/{id}` | ADMIN | Xem/cập nhật; DELETE xóa vĩnh viễn tài khoản chưa có dữ liệu nghiệp vụ tham chiếu |
+| GET/PATCH | `/admin/staff/accounts/{userId}/role` | ADMIN | Tra cứu và chuyển vai trò tài khoản theo ID |
+
+**Chuyển vai trò tài khoản — IMPLEMENTED:** `GET /api/v1/admin/staff/accounts/{userId}/role` trả `id`, `username`, `fullName`, `role`, `status`. `PATCH` cùng đường dẫn nhận `{"role":"EMPLOYEE"}` với vai trò `MEMBER`, `EMPLOYEE` hoặc `ADMIN`. Chỉ ADMIN được truy cập. Tài khoản khóa hoặc chọn lại vai trò hiện tại trả 409, ID không tồn tại trả 404. Khi đổi sang MEMBER mà chưa có hồ sơ, hệ thống tạo hồ sơ thành viên. Hồ sơ và lịch sử hiện có được giữ lại khi đổi vai trò. Refresh token bị thu hồi và JWT có vai trò cũ bị từ chối.
 | GET | `/admin/reports/revenue?from=&to=` | TBD | Chưa xác nhận contract báo cáo |
 | GET | `/admin/reports/tickets?from=&to=` | TBD | Chưa xác nhận contract báo cáo |
 

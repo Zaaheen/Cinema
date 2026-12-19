@@ -3,6 +3,8 @@ package com.cinema.controller;
 import com.cinema.common.ApiResponse;
 import com.cinema.common.PageResponse;
 import com.cinema.dto.admin.staff.AdminStaffCreateRequest;
+import com.cinema.dto.admin.staff.AdminAccountRoleRequest;
+import com.cinema.dto.admin.staff.AdminAccountRoleResponse;
 import com.cinema.dto.admin.staff.AdminStaffResponse;
 import com.cinema.dto.admin.staff.AdminStaffUpdateRequest;
 import com.cinema.entity.UserStatus;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +36,19 @@ public class AdminStaffController {
 
     public AdminStaffController(AdminStaffService adminStaffService) {
         this.adminStaffService = adminStaffService;
+    }
+
+    @GetMapping("/accounts/{userId}/role")
+    @Operation(summary = "Tra cứu tài khoản và vai trò theo ID người dùng")
+    public ApiResponse<AdminAccountRoleResponse> accountRole(@PathVariable Long userId) {
+        return ApiResponse.ok(adminStaffService.getAccountRole(userId));
+    }
+
+    @PatchMapping("/accounts/{userId}/role")
+    @Operation(summary = "Chuyển vai trò tài khoản")
+    public ApiResponse<AdminAccountRoleResponse> changeRole(@PathVariable Long userId,
+            @Valid @RequestBody AdminAccountRoleRequest request) {
+        return ApiResponse.ok(adminStaffService.changeRole(userId, request));
     }
 
     @GetMapping
