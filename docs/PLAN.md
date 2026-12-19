@@ -72,6 +72,8 @@
 - Cộng điểm sau thanh toán thành công, lịch sử điểm, chống cộng trùng.
 - Hardening: validation, phân quyền, responsive, xử lý lỗi, test tích hợp.
 - Deploy frontend Cloudflare Pages, backend Cloud Run, Supabase; smoke test và README.
+- **Ngoài phạm vi PR #11 (quyết định 10/12/2026):** check-in tại quầy được triển khai trong PR riêng; cửa sổ mở 2 giờ trước và đóng 30 phút sau giờ bắt đầu suất chiếu đã được chốt. Chuyển trạng thái vé `ISSUED → CHECKED_IN` tại cổng và hành vi quét lặp vẫn TBD; luồng tại quầy hiện chỉ tra cứu và in, không đổi trạng thái vé.
+- [x] **IMPLEMENTED 13/12/2026 (chưa kiểm chứng trên trình duyệt):** khách đặt online chỉ xuất trình **một QR theo `bookingCode`**; nhân viên quầy tra cứu/xác nhận mã đơn và in **vé giấy có QR `ticketCode` riêng cho từng vé**. Endpoint check-in tại quầy chỉ đọc, không đổi trạng thái vé; state machine `ISSUED → CHECKED_IN` tại cổng vẫn TBD. Theo quyết định nghiệp vụ đã chốt, cửa sổ check-in mở 120 phút trước và đóng 30 phút sau giờ bắt đầu suất chiếu; có thể cấu hình bằng `CHECK_IN_OPEN_BEFORE`/`CHECK_IN_CLOSE_AFTER_START`.
 
 ## 4. Phân công của Thuận (theo `0.1 Task.xlsx`)
 

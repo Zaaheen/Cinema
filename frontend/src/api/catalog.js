@@ -31,6 +31,14 @@ export async function fetchShowtimes(movieId, date) {
   })
   return data.data
 }
+export async function fetchShowtimesByDate(date, config = {}) {
+  const { data } = await apiClient.get('/showtimes', {
+    ...config,
+    params: { ...config.params, date },
+  })
+
+  return data.data
+}
 export async function fetchSeatMap(showtimeId, config = {}) {
   const { data } = await apiClient.get(`/showtimes/${showtimeId}/seat-map`, config)
   return data.data

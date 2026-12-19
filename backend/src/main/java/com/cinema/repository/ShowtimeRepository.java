@@ -58,8 +58,29 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
               AND s.startsAt > :salesCloseThreshold
             ORDER BY s.startsAt ASC
             """)
+
     List<Showtime> findScheduledShowtimesByMovieAndDate(
             @Param("movieId") Long movieId,
+            @Param("startOfDay") Instant startOfDay,
+            @Param("startOfNextDay") Instant startOfNextDay,
+            @Param("salesCloseThreshold") Instant salesCloseThreshold
+    );
+
+    // API lấy toàn bộ suất chiếu theo ngày
+    @Query("""
+        SELECT s
+        FROM Showtime s
+        JOIN FETCH s.movie
+        JOIN FETCH s.room
+        WHERE s.movie.status IN ('NOW_SHOWING', 'COMING_SOON')
+          AND s.room.status = 'ACTIVE'
+          AND s.status = 'SCHEDULED'
+          AND s.startsAt >= :startOfDay
+          AND s.startsAt < :startOfNextDay
+          AND s.startsAt > :salesCloseThreshold
+        ORDER BY s.startsAt ASC, s.id ASC
+        """)
+    List<Showtime> findPublicShowtimesByDate(
             @Param("startOfDay") Instant startOfDay,
             @Param("startOfNextDay") Instant startOfNextDay,
             @Param("salesCloseThreshold") Instant salesCloseThreshold

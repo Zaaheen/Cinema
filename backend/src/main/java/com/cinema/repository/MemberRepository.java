@@ -1,3 +1,4 @@
+
 package com.cinema.repository;
 
 import com.cinema.entity.Member;
@@ -20,4 +21,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByMemberCode(String memberCode);
 
     boolean existsByMemberCode(String memberCode);
+    Optional<Member> findByUserPhone(String phone);
+
+    Optional<Member> findByUserEmail(String email);
 }
