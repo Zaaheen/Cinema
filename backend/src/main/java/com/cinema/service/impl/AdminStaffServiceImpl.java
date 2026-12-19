@@ -167,9 +167,12 @@ public class AdminStaffServiceImpl implements AdminStaffService {
     }
 
     @Override
-    public AdminAccountRoleResponse changeRole(Long userId, AdminAccountRoleRequest request) {
+    public AdminAccountRoleResponse changeRole(String actorUsername, Long userId, AdminAccountRoleRequest request) {
         User user = users.findByIdForUpdate(userId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy tài khoản"));
+        if (user.getUsername().equals(actorUsername)) {
+            throw BusinessException.conflict("Không thể tự thay đổi vai trò tài khoản");
+        }
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw BusinessException.conflict("Tài khoản đã khóa. Hãy mở khóa trước khi đổi vai trò.");
         }

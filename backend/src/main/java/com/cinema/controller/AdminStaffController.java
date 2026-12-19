@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,9 +47,9 @@ public class AdminStaffController {
 
     @PatchMapping("/accounts/{userId}/role")
     @Operation(summary = "Chuyển vai trò tài khoản")
-    public ApiResponse<AdminAccountRoleResponse> changeRole(@PathVariable Long userId,
+    public ApiResponse<AdminAccountRoleResponse> changeRole(Authentication authentication, @PathVariable Long userId,
             @Valid @RequestBody AdminAccountRoleRequest request) {
-        return ApiResponse.ok(adminStaffService.changeRole(userId, request));
+        return ApiResponse.ok(adminStaffService.changeRole(authentication.getName(), userId, request));
     }
 
     @GetMapping

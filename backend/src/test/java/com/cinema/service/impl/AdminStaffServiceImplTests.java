@@ -21,6 +21,7 @@ import com.cinema.repository.RoleRepository;
 import com.cinema.repository.UserRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 class AdminStaffServiceImplTests {
@@ -100,6 +101,26 @@ class AdminStaffServiceImplTests {
     }
 
     @Test
+    void adminCannotChangeOwnRole() {
+        User admin = new User();
+        admin.setId(14L);
+        admin.setUsername("admin");
+        admin.setStatus(UserStatus.ACTIVE);
+        Role role = new Role();
+        role.setCode("ADMIN");
+        admin.setRole(role);
+        when(users.findByIdForUpdate(14L)).thenReturn(Optional.of(admin));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.changeRole("admin", 14L, new AdminAccountRoleRequest("EMPLOYEE")));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertEquals("ADMIN", admin.getRole().getCode());
+        verify(refreshTokens, never()).revokeAllByUserId(14L);
+        verify(users, never()).flush();
+    }
+
+    @Test
     void changeRoleKeepsAccountAndRevokesRefreshTokens() {
         User user = new User();
         user.setId(15L);
@@ -113,7 +134,7 @@ class AdminStaffServiceImplTests {
         when(users.findByIdForUpdate(15L)).thenReturn(Optional.of(user));
         when(roles.findByCode("EMPLOYEE")).thenReturn(Optional.of(employee));
 
-        var result = service.changeRole(15L, new AdminAccountRoleRequest("EMPLOYEE"));
+        var result = service.changeRole("admin", 15L, new AdminAccountRoleRequest("EMPLOYEE"));
 
         assertEquals("EMPLOYEE", result.role());
         assertEquals(15L, result.id());

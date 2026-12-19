@@ -16,5 +16,5 @@ public interface AdminStaffService {
     void lock(Long staffId);
     void delete(Long staffId);
     AdminAccountRoleResponse getAccountRole(Long userId);
-    AdminAccountRoleResponse changeRole(Long userId, AdminAccountRoleRequest request);
+    AdminAccountRoleResponse changeRole(String actorUsername, Long userId, AdminAccountRoleRequest request);
 }
