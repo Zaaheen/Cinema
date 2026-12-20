@@ -24,6 +24,7 @@ const DASHBOARDS = {
         'Tra cứu thành viên',
         'API tra cứu thành viên sẽ được bổ sung cùng nghiệp vụ nội bộ.',
       ],
+      ['Lịch ca & chấm công', 'Xem ca làm và check-in, check-out của bạn.', '/employee/shifts'],
       [
         'Bán vé tại quầy',
         'Chọn phim, suất chiếu, ghế và xác nhận bán vé cho khách hàng.',

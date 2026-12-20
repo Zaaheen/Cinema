@@ -31,15 +31,15 @@ class MovieGenrePostgresMigrationTests {
 
     @Test
     @Order(1)
-    void migratesFreshPostgresThroughV13AndRemainsIdempotent() throws Exception {
+    void migratesFreshPostgresThroughV15AndRemainsIdempotent() throws Exception {
         Flyway flyway = flyway();
 
-        assertEquals(13, flyway.migrate().migrationsExecuted);
+        assertEquals(15, flyway.migrate().migrationsExecuted);
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
 
         try (Connection connection = connect()) {
-            assertEquals(Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"),
+            assertEquals(Set.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"),
                     successfulVersions(connection));
             assertEquals(6, count(connection, "select count(*) from genres where is_selectable"));
             assertEquals(6, count(connection, "select count(*) from genres"));

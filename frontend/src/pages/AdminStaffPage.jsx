@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { changeAccountRole, deleteAdminStaff, getAccountRole, getAdminStaff, getAdminStaffMember, updateAdminStaff } from '../api/adminStaff'
+import { Link } from 'react-router-dom'
+import '../styles/admin-staff-operations.css'
+import { changeAccountRole, createAdminStaff, deleteAdminStaff, getAccountRole, getAdminStaff, getAdminStaffMember, updateAdminStaff } from '../api/adminStaff'
 import { getErrorMessage } from '../lib/errors'
 
 const emptyForm = { username: '', password: '', fullName: '', email: '', phone: '', status: 'ACTIVE' }
@@ -17,6 +19,7 @@ export function AdminStaffPage() {
   const [form, setForm] = useState(emptyForm)
   const [nameError, setNameError] = useState('')
   const [editingId, setEditingId] = useState(null)
+  const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [accountId, setAccountId] = useState('')
   const [account, setAccount] = useState(null)
@@ -26,8 +29,8 @@ export function AdminStaffPage() {
   const loading = loadedRequestKey !== requestKey
 
   useEffect(() => {
-    if (editingId) document.getElementById('admin-staff-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [editingId])
+    if (editingId || creating) document.getElementById('admin-staff-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [editingId, creating])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -37,7 +40,7 @@ export function AdminStaffPage() {
     return () => controller.abort()
   }, [query, statusFilter, page, revision, requestKey])
 
-  const resetForm = useCallback(() => { setForm(emptyForm); setEditingId(null); setNameError('') }, [])
+  const resetForm = useCallback(() => { setForm(emptyForm); setEditingId(null); setCreating(false); setNameError('') }, [])
 
   async function editStaff(id) {
     setError('')
@@ -45,6 +48,7 @@ export function AdminStaffPage() {
       const staff = await getAdminStaffMember(id)
       setForm({ username: staff.username, password: '', fullName: staff.fullName, email: staff.email || '', phone: staff.phone || '', status: staff.status })
       setNameError('')
+      setCreating(false)
       setEditingId(id)
       setNotice('')
     } catch (cause) { setError(getErrorMessage(cause)) }
@@ -57,7 +61,7 @@ export function AdminStaffPage() {
 
   async function submitForm(event) {
     event.preventDefault()
-    if (!editingId) return
+    if (!editingId && !creating) return
     setError('')
     if (!form.fullName.trim()) {
       setNameError('Vui lòng nhập họ và tên nhân viên.')
@@ -69,8 +73,12 @@ export function AdminStaffPage() {
     setNotice('')
     const payload = { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), status: form.status }
     try {
-      await updateAdminStaff(editingId, payload)
-      setNotice('Đã cập nhật hồ sơ nhân viên.')
+      if (creating) {
+        await createAdminStaff({ fullName: payload.fullName, email: payload.email, phone: payload.phone, username: form.username.trim(), password: form.password })
+      } else {
+        await updateAdminStaff(editingId, payload)
+      }
+      setNotice(creating ? 'Đã tạo tài khoản nhân viên.' : 'Đã cập nhật hồ sơ nhân viên.')
       resetForm()
       setRevision((value) => value + 1)
     } catch (cause) {
@@ -167,7 +175,11 @@ export function AdminStaffPage() {
 
   return <section className="admin-staff" aria-labelledby="admin-staff-title">
     <header className="admin-staff__header">
-      <div><p className="eyebrow">TÀI KHOẢN VẬN HÀNH</p><h2 id="admin-staff-title">Quản lý nhân viên</h2><p>Tra cứu tài khoản đã đăng ký để chuyển vai trò và quản lý nhân viên hiện có.</p></div>
+      <div><p className="eyebrow">TÀI KHOẢN VẬN HÀNH</p><h2 id="admin-staff-title">Quản lý nhân viên</h2><p>Quản lý tài khoản, trạng thái và phân ca làm việc tại rạp.</p></div>
+      <div className="admin-staff__header-actions">
+        <Link to="/admin/shifts">Lịch phân ca</Link>
+        <button className="admin-staff__add" type="button" onClick={() => { resetForm(); setCreating(true); setError(''); setNotice('') }}>Thêm nhân viên</button>
+      </div>
     </header>
 
     {notice ? <p className="admin-staff__notice" role="status">{notice}</p> : null}
@@ -189,7 +201,7 @@ export function AdminStaffPage() {
             <th scope="row"><strong>{staff.fullName}</strong><small>{staff.username}</small></th>
             <td>{staff.email || '—'}<small>{staff.phone || 'Chưa có số điện thoại'}</small></td>
             <td><span className={`admin-staff__badge admin-staff__badge--${staff.status.toLowerCase()}`}>{staff.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'}</span></td>
-            <td><div className="admin-staff__row-actions"><button type="button" onClick={() => editStaff(staff.id)}>Sửa</button>{staff.status === 'ACTIVE' ? <button className="admin-staff__danger" type="button" onClick={() => removeStaff(staff)}>Khóa</button> : <button type="button" onClick={() => restoreStaff(staff)}>Mở khóa</button>}</div></td>
+            <td><div className="admin-staff__row-actions">{staff.status === 'ACTIVE' ? <Link to={'/admin/shifts?employeeId=' + staff.id}>Xếp ca</Link> : null}<button type="button" onClick={() => editStaff(staff.id)}>Sửa</button>{staff.status === 'ACTIVE' ? <button className="admin-staff__danger" type="button" onClick={() => removeStaff(staff)}>Khóa</button> : <button type="button" onClick={() => restoreStaff(staff)}>Mở khóa</button>}</div></td>
           </tr>)}</tbody>
         </table></div> : null}
         {data?.totalPages > 1 ? <nav className="admin-staff__pagination" aria-label="Phân trang nhân viên"><span>Trang {data.page + 1} / {data.totalPages}</span><div><button type="button" disabled={page <= 0} onClick={() => setPage((value) => value - 1)}>Trước</button><button type="button" disabled={page >= data.totalPages - 1} onClick={() => setPage((value) => value + 1)}>Sau</button></div></nav> : null}
@@ -202,26 +214,31 @@ export function AdminStaffPage() {
           <label>ID tài khoản<input type="text" inputMode="numeric" pattern="[1-9][0-9]*" required value={accountId} disabled={roleBusy} onChange={(event) => { setAccountId(event.target.value); setAccount(null); setNewRole('') }} /></label>
           <button className="price-admin__primary" type="submit" disabled={roleBusy}>Tra cứu</button>
         </form>
-        {account ? <form className="admin-staff__form" onSubmit={confirmRole}>
+        {account ? account.role === 'ADMIN' ? <div className="admin-staff__form">
           <p>{account.fullName} · {account.username} · {account.status}</p>
           <label>Vai trò hiện tại<input value={account.role} readOnly /></label>
-          <label>Vai trò mới<select required value={newRole} onChange={(event) => setNewRole(event.target.value)}><option value="">Chọn vai trò</option>{['MEMBER', 'EMPLOYEE', 'ADMIN'].filter((role) => role !== account.role).map((role) => <option key={role} value={role}>{role}</option>)}</select></label>
+          <p className="admin-staff__field-error" role="status">Không thể thay đổi vai trò tài khoản ADMIN.</p>
+        </div> : <form className="admin-staff__form" onSubmit={confirmRole}>
+          <p>{account.fullName} · {account.username} · {account.status}</p>
+          <label>Vai trò hiện tại<input value={account.role} readOnly /></label>
+          <label>Vai trò mới<select required value={newRole} onChange={(event) => setNewRole(event.target.value)}><option value="">Chọn vai trò</option>{['MEMBER', 'EMPLOYEE'].filter((role) => role !== account.role).map((role) => <option key={role} value={role}>{role}</option>)}</select></label>
           <button className="price-admin__primary" type="submit" disabled={roleBusy || !newRole || account.status !== 'ACTIVE'}>Xác nhận chuyển vai trò</button>
         </form> : null}
       </section>
-      {editingId ? <section id="admin-staff-form" className="admin-staff__surface" aria-labelledby="admin-staff-form-title">
+      {(editingId || creating) ? <section id="admin-staff-form" className="admin-staff__surface" aria-labelledby="admin-staff-form-title">
         <div className="admin-staff__section-heading"><div><h3 id="admin-staff-form-title">{editingId ? 'Cập nhật nhân viên' : 'Thêm nhân viên'}</h3><p>{editingId ? `Tài khoản ${form.username}` : 'Tạo tài khoản với quyền EMPLOYEE.'}</p></div></div>
         <form className="admin-staff__form" onSubmit={submitForm}>
           <label>Tên đăng nhập<input name="username" autoComplete="username" required minLength={3} maxLength={50} pattern="[a-zA-Z0-9._-]+" value={form.username} onChange={changeForm} disabled={Boolean(editingId)} /></label>
+          {creating ? <label>Mật khẩu<input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={form.password} onChange={changeForm} /></label> : null}
           <label>Họ và tên<input id="admin-staff-full-name" name="fullName" autoComplete="name" required maxLength={100} value={form.fullName} onChange={changeForm} onInvalid={() => setNameError('Vui lòng nhập họ và tên nhân viên.')} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? 'admin-staff-name-error' : undefined} />{nameError ? <span id="admin-staff-name-error" className="admin-staff__field-error" role="alert">{nameError}</span> : null}</label>
           <label>Email<input name="email" type="email" autoComplete="email" maxLength={255} value={form.email} onChange={changeForm} /></label>
           <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" pattern="(0[0-9]{9,10})?" value={form.phone} onChange={changeForm} /></label>
           {editingId ? <label>Trạng thái<select name="status" value={form.status} onChange={changeForm}><option value="ACTIVE">Hoạt động</option><option value="LOCKED">Đã khóa</option></select></label> : null}
           <div className="admin-staff__form-actions">
             <button className="price-admin__primary" type="submit" disabled={saving}>{saving ? 'Đang lưu…' : editingId ? 'Lưu thay đổi' : 'Tạo tài khoản'}</button>
-            {editingId ? <>
+            {(editingId || creating) ? <>
               <button type="button" onClick={resetForm} disabled={saving}>Hủy sửa</button>
-              <button className="admin-staff__danger" type="button" disabled={saving} onClick={deleteStaff}>Xóa vĩnh viễn</button>
+              {editingId ? <button className="admin-staff__danger" type="button" disabled={saving} onClick={deleteStaff}>Xóa vĩnh viễn</button> : null}
             </> : null}
           </div>
         </form>

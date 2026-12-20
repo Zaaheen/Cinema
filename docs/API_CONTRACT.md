@@ -213,3 +213,17 @@ Mọi endpoint trả envelope `ApiResponse` hiện có, trừ callback VNPAY đ�
 | POST | `/admin/bookings/{id}/refund-confirmation` | ADMIN | `{amount,refundReference}`; chỉ sau khi thực tế đã hoàn, `amount` phải bằng số tiền đã thu; retry cùng tham chiếu là idempotent |
 
 **VERIFIED** chỉ được ghi sau khi chạy migration/test PostgreSQL và smoke test tương ứng. Admin confirmation là chứng từ thao tác thủ công, không phải lệnh refund API tự động đến VNPAY.
+
+## Lịch phân ca và chấm công — IMPLEMENTED
+
+| Method | Path | Quyền | Hành vi |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/staff-shifts` | ADMIN | Nhận `fromDate`, `toDate` tùy chọn, trả lịch và tổng hợp theo nhân viên. Mặc định là tuần hiện tại. |
+| POST | `/api/v1/admin/staff-shifts` | ADMIN | Tạo phân ca từ `employeeId`, `workDate`, `shiftType`, `startTime`, `endTime`, `note`. Trả 201. |
+| PUT / DELETE | `/api/v1/admin/staff-shifts/{shiftId}` | ADMIN | Cập nhật ngày, loại ca, giờ, ghi chú hoặc xóa phân ca chưa check-in. |
+| GET | `/api/v1/staff/shifts/me` | EMPLOYEE, ADMIN | Lịch của chính tài khoản, cùng bộ lọc ngày như lịch Admin. |
+| POST | `/api/v1/staff/shifts/{shiftId}/check-in`, `/api/v1/staff/shifts/{shiftId}/check-out` | EMPLOYEE, ADMIN | Chấm công ca của chính tài khoản. Check-in đúng ngày làm việc theo Asia/Ho_Chi_Minh, không lặp; check-out yêu cầu đã check-in và chưa check-out. |
+
+Các API trả `ApiResponse`. Khoảng ngày có chênh lệch tối đa 31 ngày. `shiftType` nhận `MORNING`, `AFTERNOON`, `EVENING`; giờ mặc định lần lượt 08:00–13:00, 13:00–18:00, 18:00–23:00. Giờ kết thúc phải sau giờ bắt đầu, ghi chú tối đa 255 ký tự. Mỗi nhân viên chỉ có một phân ca cùng ngày và loại ca. Dữ liệu không hợp lệ trả 400, không đủ quyền trả 403, không tìm thấy trả 404, xung đột trả 409.
+
+Kết quả lịch gồm `fromDate`, `toDate`, `shifts`, `employeeSummaries`. Mỗi phân ca có `id`, `employeeId`, `employeeUsername`, `employeeFullName`, `workDate`, `shiftType`, `shiftLabel`, `startTime`, `endTime`, `scheduledMinutes`, `checkInAt`, `checkOutAt`, `workedMinutes`, `attendanceStatus`, `note`. Trạng thái chấm công là `NOT_STARTED`, `CHECKED_IN` hoặc `CHECKED_OUT`.
