@@ -2,6 +2,8 @@ package com.cinema.security;
 
 import com.cinema.config.CorsProperties;
 import com.cinema.config.JwtProperties;
+import com.cinema.entity.UserStatus;
+import com.cinema.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -22,6 +24,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -126,11 +131,25 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey secretKey, JwtProperties properties) {
+    public JwtDecoder jwtDecoder(SecretKey secretKey, JwtProperties properties, UserRepository users) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.getIssuer()));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(properties.getIssuer()), jwt -> {
+                    List<String> roles = jwt.getClaimAsStringList("roles");
+                    if (roles == null || roles.size() != 1) {
+                        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
+                    }
+                    Object uid = jwt.getClaim("uid");
+                    if (uid instanceof Number number && users.findById(number.longValue())
+                            .filter(user -> user.getStatus() == UserStatus.ACTIVE
+                                    && roles.get(0).equals(user.getRole().getCode())
+                                    && user.getUsername().equals(jwt.getSubject())).isPresent()) {
+                        return OAuth2TokenValidatorResult.success();
+                    }
+                    return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
+                }));
         return decoder;
     }
 

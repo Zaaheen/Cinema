@@ -6,6 +6,8 @@ const NAVIGATION = [
   { to: '/admin', label: 'Tổng quan', end: true },
   { to: '/admin/schedule', label: 'Lịch chiếu' },
   { to: '/admin/rooms', label: 'Phòng chiếu' },
+  { to: '/admin/staff', label: 'Nhân viên' },
+  { to: '/admin/shifts', label: 'Lịch phân ca' },
   { to: '/admin/movies', label: 'Phim' },
   { to: '/admin/promotions', label: 'Khuyến mãi' },
   { to: '/admin/seat-prices', label: 'Bảng giá vé' },
@@ -20,6 +22,8 @@ const TITLES = {
   '/admin/promotions': 'Quản lý khuyến mãi',
   '/admin/seat-prices': 'Bảng giá vé',
   '/admin/rooms': 'Phòng chiếu',
+  '/admin/staff': 'Quản lý nhân viên',
+  '/admin/shifts': 'Lịch phân ca nhân viên',
   '/admin/combos': 'Quản lý combo và nước',
   '/admin/refunds': 'Xác nhận hoàn tiền',
 }

@@ -32,7 +32,7 @@ class CounterSalePostgresMigrationTests {
             .withPassword("cinema");
 
     @Test
-    void upgradesThroughV13AndEnforcesCounterSaleInvariants() throws Exception {
+    void upgradesThroughV15AndEnforcesCounterSaleInvariants() throws Exception {
         String url = POSTGRES.getJdbcUrl();
         String username = POSTGRES.getUsername();
         String password = POSTGRES.getPassword();
@@ -88,13 +88,13 @@ class CounterSalePostgresMigrationTests {
                 .dataSource(url, username, password)
                 .locations("classpath:db/migration")
                 .load();
-        assertEquals(2, latest.migrate().migrationsExecuted);
+        assertEquals(4, latest.migrate().migrationsExecuted);
         latest.validate();
         assertEquals(0, latest.migrate().migrationsExecuted);
 
         try (Connection connection = DriverManager.getConnection(url, username, password);
              Statement sql = connection.createStatement()) {
-            assertEquals(13, count(sql,
+            assertEquals(15, count(sql,
                     "select count(*) from flyway_schema_history "
                             + "where success and version is not null"));
             assertEquals("ONLINE", text(sql,

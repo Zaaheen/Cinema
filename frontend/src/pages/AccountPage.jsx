@@ -76,7 +76,7 @@ export function AccountPage() {
       <aside className="rounded-2xl border border-surface-container-high bg-surface-container-low p-6">
         <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-container text-xl font-bold text-on-primary">{(profile.fullName || profile.username || '?').slice(0, 1).toUpperCase()}</span>
         <h2 className="mt-4 font-headline-md font-bold">{profile.fullName || profile.username}</h2><p className="mt-1 text-on-surface-variant">@{profile.username}</p>
-        <dl className="mt-7 space-y-4 border-t border-surface-container-high pt-5 text-body-sm"><Info label="Mã thành viên" value={profile.memberCode} /><Info label="Email" value={profile.email} /><Info label="Số điện thoại" value={profile.phone} /></dl>
+        <dl className="mt-7 space-y-4 border-t border-surface-container-high pt-5 text-body-sm"><Info label="ID tài khoản" value={profile.id} /><Info label="Mã thành viên" value={profile.memberCode} /><Info label="Email" value={profile.email} /><Info label="Số điện thoại" value={profile.phone} /></dl>
         <nav className="mt-7 grid gap-2 border-t border-surface-container-high pt-5" aria-label="Tài khoản thành viên"><AccountLink to="/member/bookings">Đơn đặt vé và vé của tôi</AccountLink><AccountLink to="/member/points">Điểm và lịch sử giao dịch</AccountLink></nav>
       </aside>
       <div className="space-y-6">

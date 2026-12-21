@@ -130,11 +130,17 @@ Role hiện hành là `ADMIN`, `EMPLOYEE`, `MEMBER` (V3 đổi mã seed `STAFF` 
 | GET | `/staff/sales-reports/history?fromDate=&toDate=` | EMPLOYEE hoặc ADMIN | Lịch sử đơn bán tại quầy của chính nhân viên |
 | GET | `/staff/check-in/{bookingCode}` | EMPLOYEE hoặc ADMIN | Tra cứu đơn theo mã đơn để check-in/in vé |
 | POST | `/staff/check-in/{bookingCode}/confirm` | EMPLOYEE hoặc ADMIN | Xác minh điều kiện và trả bộ vé để in tại quầy |
-| GET/POST/PATCH | `/admin/staff` và `/admin/staff/{id}` | TBD | Chưa xác nhận contract quản lý nhân viên |
+| GET/POST | `/admin/staff` | ADMIN | Tìm kiếm/phân trang và tạo tài khoản EMPLOYEE |
+| GET/PUT/DELETE | `/admin/staff/{id}` | ADMIN | Xem/cập nhật; DELETE xóa vĩnh viễn tài khoản chưa có dữ liệu nghiệp vụ tham chiếu |
+| GET/PATCH | `/admin/staff/accounts/{userId}/role` | ADMIN | Tra cứu và chuyển vai trò tài khoản theo ID |
 | GET | `/admin/reports/revenue?from=&to=` | TBD | Chưa xác nhận contract báo cáo |
 | GET | `/admin/reports/tickets?from=&to=` | TBD | Chưa xác nhận contract báo cáo |
 
 **Lưu ý trạng thái:** các dòng `/staff/ticket-sales/**` và `/staff/sales-reports/**` phản ánh code hiện có. Toàn bộ quy tắc quầy/báo cáo trong đoạn dưới đây — quyền ADMIN xem/xác nhận/checkout mọi đơn `COUNTER`, giới hạn ownership của EMPLOYEE, chỉ creator tạo VNPAY kể cả khi caller là ADMIN, xác nhận CASH đồng thời, giữ raw DTO không bọc `ApiResponse`, không override giá, báo cáo `Instant` nửa mở `[fromDate, toDate)` không pagination và ADMIN chỉ xem báo cáo của chính mình, `confirmedCash*` chỉ tính `CASH/SUCCESS`, và `403 EMPLOYEE_NOT_FOUND` khi thiếu hồ sơ nhân viên — đã `APPROVED` ngày 10/12/2026 (chi tiết bên dưới).
+
+**Chuyển vai trò tài khoản — IMPLEMENTED:** `GET /api/v1/admin/staff/accounts/{userId}/role` trả `id`, `username`, `fullName`, `role`, `status`. `PATCH` cùng đường dẫn nhận `{"role":"EMPLOYEE"}` với vai trò `MEMBER`, `EMPLOYEE` hoặc `ADMIN`. Chỉ ADMIN được truy cập. Admin tự đổi vai trò của mình, tài khoản khóa hoặc chọn lại vai trò hiện tại trả 409, ID không tồn tại trả 404. Khi đổi sang MEMBER mà chưa có hồ sơ, hệ thống tạo hồ sơ thành viên. Hồ sơ và lịch sử hiện có được giữ lại khi đổi vai trò. Refresh token bị thu hồi và JWT có vai trò cũ bị từ chối.
+
+**Admin Staff — IMPLEMENTED:** `GET /api/v1/admin/staff?q=&status=&page=&size=` tìm theo username, họ tên, email hoặc điện thoại; `status` nhận `ACTIVE`/`LOCKED`, mặc định phân trang 0/20, tối đa 100 dòng. `POST` tạo user role `EMPLOYEE` với username, mật khẩu, họ tên, email/điện thoại tùy chọn. Mật khẩu được BCrypt hash và không trả trong response. `GET /{id}` trả 404 nếu user không phải nhân viên. `PUT /{id}` cập nhật họ tên, email, điện thoại, trạng thái. Khi khóa, refresh token bị thu hồi. `DELETE /{id}` xóa vĩnh viễn tài khoản nhân viên và refresh token theo khóa ngoại cascade. Nếu tài khoản có hồ sơ thành viên hoặc được dữ liệu nghiệp vụ tham chiếu, trả 409 và giữ tài khoản. JWT của nhân viên được kiểm tra theo trạng thái tài khoản khi xác thực. Các endpoint chỉ cho ADMIN; dữ liệu không hợp lệ trả 400, trùng định danh trả 409, không tìm thấy nhân viên trả 404.
 
 **Admin Room List — IMPLEMENTED:** `GET /api/v1/admin/rooms` trả `ApiResponse<List<AdminRoomResponse>>`, mỗi mục có `id`, `name`, `status`. Danh sách rỗng trả `200` với `data: []`. Chỉ ADMIN được truy cập; anonymous trả `401`, MEMBER/EMPLOYEE trả `403`. Client chỉ cho chọn phòng `ACTIVE` khi tạo/sửa lịch chiếu; backend vẫn xác thực trạng thái phòng khi ghi.
 
@@ -207,3 +213,17 @@ Mọi endpoint trả envelope `ApiResponse` hiện có, trừ callback VNPAY đ�
 | POST | `/admin/bookings/{id}/refund-confirmation` | ADMIN | `{amount,refundReference}`; chỉ sau khi thực tế đã hoàn, `amount` phải bằng số tiền đã thu; retry cùng tham chiếu là idempotent |
 
 **VERIFIED** chỉ được ghi sau khi chạy migration/test PostgreSQL và smoke test tương ứng. Admin confirmation là chứng từ thao tác thủ công, không phải lệnh refund API tự động đến VNPAY.
+
+## Lịch phân ca và chấm công — IMPLEMENTED
+
+| Method | Path | Quyền | Hành vi |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/staff-shifts` | ADMIN | Nhận `fromDate`, `toDate` tùy chọn, trả lịch và tổng hợp theo nhân viên. Mặc định là tuần hiện tại. |
+| POST | `/api/v1/admin/staff-shifts` | ADMIN | Tạo phân ca từ `employeeId`, `workDate`, `shiftType`, `startTime`, `endTime`, `note`. Trả 201. |
+| PUT / DELETE | `/api/v1/admin/staff-shifts/{shiftId}` | ADMIN | Cập nhật ngày, loại ca, giờ, ghi chú hoặc xóa phân ca chưa check-in. |
+| GET | `/api/v1/staff/shifts/me` | EMPLOYEE, ADMIN | Lịch của chính tài khoản, cùng bộ lọc ngày như lịch Admin. |
+| POST | `/api/v1/staff/shifts/{shiftId}/check-in`, `/api/v1/staff/shifts/{shiftId}/check-out` | EMPLOYEE, ADMIN | Chấm công ca của chính tài khoản. Check-in đúng ngày làm việc theo Asia/Ho_Chi_Minh, không lặp; check-out yêu cầu đã check-in và chưa check-out. |
+
+Các API trả `ApiResponse`. Khoảng ngày có chênh lệch tối đa 31 ngày. `shiftType` nhận `MORNING`, `AFTERNOON`, `EVENING`; giờ mặc định lần lượt 08:00–13:00, 13:00–18:00, 18:00–23:00. Giờ kết thúc phải sau giờ bắt đầu, ghi chú tối đa 255 ký tự. Mỗi nhân viên chỉ có một phân ca cùng ngày và loại ca. Dữ liệu không hợp lệ trả 400, không đủ quyền trả 403, không tìm thấy trả 404, xung đột trả 409.
+
+Kết quả lịch gồm `fromDate`, `toDate`, `shifts`, `employeeSummaries`. Mỗi phân ca có `id`, `employeeId`, `employeeUsername`, `employeeFullName`, `workDate`, `shiftType`, `shiftLabel`, `startTime`, `endTime`, `scheduledMinutes`, `checkInAt`, `checkOutAt`, `workedMinutes`, `attendanceStatus`, `note`. Trạng thái chấm công là `NOT_STARTED`, `CHECKED_IN` hoặc `CHECKED_OUT`.

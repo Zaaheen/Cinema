@@ -85,3 +85,9 @@ Kiểm chứng: `backend/gradlew.bat --no-daemon clean test` thành công ngày 
 ### Migration V12/V13 — IMPLEMENTED, VERIFIED local 11/12/2026
 
 Xem mục 3b và ràng buộc 11. `CounterSalePostgresMigrationTests` (nâng cấp V11 → V13, column/default/constraint/index/FK, dữ liệu sai bị DB từ chối, chạy lại idempotent) và `StaffCounterSalePostgresTests` (8 test quyền, CASH/VNPAY, idempotency payment/ticket/điểm, concurrency, thiếu hồ sơ và báo cáo) đã chạy qua Testcontainers PostgreSQL 16. Full backend suite ngày 11/12/2026: 164 tests, 0 failures, 0 errors, 0 skipped. Đây là kiểm chứng local, chưa chạy trên Supabase/database dùng chung.
+
+## Lịch phân ca và chấm công — IMPLEMENTED (V14–V15)
+
+`employee_shifts` lưu phân ca theo `employee_id` tham chiếu `users`, `work_date`, `shift_type`, `start_time`, `end_time`, ghi chú và các mốc `check_in_at`, `check_out_at`. `created_by_user_id` tham chiếu tài khoản tạo ca và được đặt NULL khi tài khoản đó bị xóa. Bản ghi có `created_at`, `updated_at`.
+
+Unique `(employee_id, work_date, shift_type)` ngăn trùng phân ca. Check constraint giới hạn loại ca, yêu cầu giờ kết thúc sau giờ bắt đầu và yêu cầu check-in trước khi có check-out. V14 thêm bảng và index theo ngày, nhân viên. V15 điều chỉnh giờ của các bản ghi hiện có một giờ theo giả định dữ liệu đã bị lệch khi ghi qua kiểu JDBC cũ. Cần xác minh giả định này với dữ liệu của từng môi trường trước khi áp dụng.

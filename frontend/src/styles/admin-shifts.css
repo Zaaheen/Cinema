@@ -1,0 +1,84 @@
+.studio-shifts {
+  --shift-bg: #1b1a20;
+  --shift-surface: #242229;
+  --shift-line: #403b46;
+  --shift-muted: #bcb5c1;
+  --shift-accent: #ff82b1;
+  gap: 24px;
+}
+.studio-shifts .studio-heading h2 { letter-spacing: 0; font-weight: 600; }
+.studio-shifts .shift-context { margin: 0 0 4px !important; font-size: 14px; }
+.shift-heading-actions, .shift-week-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shift-heading-actions svg, .shift-week-controls svg, .shift-cell-add svg { width: 20px; height: 20px; }
+.shift-heading-actions .studio-button { gap: 8px; }
+.shift-week-controls .studio-button { min-width: 44px; }
+.shift-toolbar { padding: 12px 16px; border: 1px solid var(--shift-line); border-radius: 12px; background: var(--shift-surface); }
+.shift-toolbar strong { font-size: 16px; font-weight: 600; }
+.shift-instruction { margin: 0; color: var(--shift-muted); font-size: 14px; line-height: 1.5; }
+.studio-shifts .studio-shifts__workspace {
+  height: auto;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.studio-shifts .studio-shifts__employees, .studio-shifts .studio-shifts__scroll,
+.studio-shifts .studio-shifts__report { border-color: var(--shift-line); background: var(--shift-surface); }
+.studio-shifts .studio-shifts__employees { padding: 16px; gap: 12px; max-height: 70vh; }
+.studio-shifts__employees .studio-panel__heading { align-items: center; }
+.studio-shifts__employees .studio-palette { display: grid; grid-auto-rows: max-content; gap: 8px; overflow: auto; }
+.studio-shifts__employees .studio-palette__movie { border-color: var(--shift-line); background: #2b2930; padding: 8px; min-height: 48px; }
+.studio-shifts__employees .studio-palette__movie:hover,
+.studio-shifts__employees .shift-employee--selected { border-color: var(--shift-accent); }
+.studio-shifts .studio-shifts__scroll { height: auto; max-height: 70vh; overscroll-behavior: auto; }
+.studio-shifts .studio-shifts__grid { min-width: 860px; grid-template-columns: 104px repeat(7, minmax(108px, 1fr)); }
+.studio-shifts .studio-shifts__corner, .studio-shifts .studio-shifts__dayhead,
+.studio-shifts .studio-shifts__shifthead { background: #2b2931; border-color: var(--shift-line); padding: 12px 8px; }
+.studio-shifts .studio-shifts__dayhead--today { background: #3b2a35; color: #ffd4e5; box-shadow: inset 0 3px var(--shift-accent); }
+.studio-shifts .studio-shifts__shifthead { background: #242229; }
+.studio-shifts .studio-shifts__shifthead strong { color: #f3edf2; }
+.studio-shifts .studio-shifts__cell { min-height: 112px; padding: 8px; gap: 8px; border-color: var(--shift-line); background: var(--shift-bg); }
+.studio-shifts .studio-shifts__cell--target { background: #352630; box-shadow: inset 0 0 0 2px var(--shift-accent); }
+.studio-shifts .studio-shift-card { padding: 8px; gap: 4px; border-radius: 8px; background: #302c34; border-color: #4c4651; border-left-width: 3px; }
+.studio-shifts .studio-shift-card:hover { border-color: var(--shift-accent); background: #392e37; }
+.studio-shifts .studio-shift-card strong { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+.studio-shifts .studio-shift-card > span { font-size: 12px; }
+.studio-shifts .studio-shift-card__meta { flex-wrap: wrap; }
+.studio-shifts .studio-shifts__badge { border-radius: 6px; font-size: 11px !important; }
+.shift-cell-add, .shift-drop-preview {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 36px; padding: 4px; border: 1px dashed #514a56; border-radius: 6px;
+  color: var(--shift-muted); background: transparent; font-size: 12px;
+}
+.shift-cell-add { cursor: pointer; }
+.shift-cell-add:hover { color: #ffe0ed; border-color: var(--shift-accent); background: #352630; }
+.shift-drop-preview { border-color: var(--shift-accent); color: #ffd6e6; }
+.shift-day-picker { display: none; }
+.studio-shifts .studio-shifts__summary article { background: var(--shift-bg); border-color: var(--shift-line); padding: 12px; }
+.studio-shifts .studio-shifts__table th { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.studio-shifts :is(button, a, input, select):focus-visible { outline: 2px solid var(--shift-accent); outline-offset: 2px; }
+@media (max-width: 1450px) {
+  .studio-shifts .studio-shifts__workspace { grid-template-columns: minmax(0, 1fr); }
+  .studio-shifts .studio-shifts__employees { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 320px); max-height: none; }
+  .studio-shifts__employees .studio-palette, .studio-shifts__employees .studio-shifts__muted { grid-column: 1 / -1; }
+  .studio-shifts__employees .studio-palette { display: flex; overflow-x: auto; }
+  .studio-shifts__employees .studio-palette__movie { flex: 0 0 180px; }
+  .studio-shifts__employees .studio-shifts__search { max-width: 320px; }
+  .studio-shifts .studio-shifts__board { height: auto; }
+}
+@media (max-width: 760px) {
+  .studio-shifts .studio-shifts__employees { grid-template-columns: minmax(0, 1fr); }
+  .shift-day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .shift-day-picker button { display: grid; justify-items: center; gap: 4px; min-height: 48px; padding: 4px 0; border: 1px solid var(--shift-line); border-radius: 8px; background: var(--shift-surface); color: #eae4e9; font-size: 11px; }
+  .shift-day-picker button[aria-pressed="true"] { border-color: var(--shift-accent); background: #3b2a35; }
+  .shift-day-picker strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .studio-shifts .studio-shifts__grid { min-width: 0; grid-template-columns: 100px minmax(0, 1fr); }
+  .studio-shifts .studio-shifts__dayhead[data-day-selected="false"],
+  .studio-shifts .studio-shifts__cell[data-day-selected="false"] { display: none; }
+  .studio-shifts .studio-shifts__scroll { max-height: none; overflow: visible; }
+  .studio-shifts .studio-shifts__corner, .studio-shifts .studio-shifts__dayhead,
+  .studio-shifts .studio-shifts__shifthead { position: static; }
+  .studio-shifts .studio-shifts__cell { min-height: 96px; }
+  .shift-cell-add { min-height: 44px; }
+  .shift-heading-actions { width: 100%; }
+  .shift-heading-actions .studio-button { flex: 1; }
+}

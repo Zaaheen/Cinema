@@ -17,7 +17,7 @@ export const apiClient = axios.create({
 })
 
 export async function csrfHeaders() {
-  const { data } = await apiClient.get('/auth/csrf', { withCredentials: true })
+  const { data } = await axios.get(`${env.apiBaseUrl}/auth/csrf`, { withCredentials: true })
   const token = data.data?.token
   if (!token) {
     throw new Error('CSRF bootstrap token is unavailable')
@@ -50,7 +50,11 @@ apiClient.interceptors.response.use(
     const config = error.config
     const status = error.response?.status
     const url = config?.url ?? ''
-    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh') || url.includes('/auth/logout')
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/logout') ||
+      url.includes('/auth/csrf')
 
     if (!config || status !== 401 || config._retry || isAuthEndpoint) {
       return Promise.reject(error)
